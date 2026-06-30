@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "signpic",
+  "version": "${version}",
+  "name": "SignPicture",
+  "description": "Show images on signs using SignPicture-compatible sign text.",
+  "authors": ["TeamFruit", "Chino"],
+  "license": "LGPL-3.0",
+  "icon": "assets/signpic/logo.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "net.teamfruit.signpic.SignPictureClient"
+    ],
+    "modmenu": [
+      "net.teamfruit.signpic.modmenu.SignPictureModMenuApiImpl"
+    ]
+  },
+  "mixins": [
+    "signpic.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "fabric-api": "*",
+    "forgeconfigapiport": ">=26.2.0",
+    "minecraft": "~26.2",
+    "java": ">=25"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
