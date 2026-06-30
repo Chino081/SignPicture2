@@ -22,6 +22,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 
 public final class SignPictureImageCache {
     private final Map<ContentId, SignPictureImage> images = new ConcurrentHashMap<>();
@@ -100,7 +102,7 @@ public final class SignPictureImageCache {
             }
             image.status(SignPictureImage.Status.LOADING);
             byte[] bytes = Files.readAllBytes(cachePath);
-            NativeImage nativeImage = NativeImage.read(bytes);
+            NativeImage nativeImage = readImage(bytes);
             nativeImage = resizeIfNeeded(nativeImage);
             int width = nativeImage.getWidth();
             int height = nativeImage.getHeight();
@@ -125,6 +127,32 @@ public final class SignPictureImageCache {
             image.message(e.getMessage());
             SignPictureClient.LOGGER.warn("Failed to load SignPicture image {}", id.uri(), e);
         }
+    }
+
+    private static NativeImage readImage(byte[] bytes) throws IOException {
+        try {
+            return NativeImage.read(bytes);
+        } catch (IOException nativeError) {
+            try (InputStream input = new java.io.ByteArrayInputStream(bytes)) {
+                BufferedImage buffered = ImageIO.read(input);
+                if (buffered == null) {
+                    throw nativeError;
+                }
+                return toNativeImage(buffered);
+            }
+        }
+    }
+
+    private static NativeImage toNativeImage(BufferedImage source) {
+        NativeImage image = new NativeImage(source.getWidth(), source.getHeight(), false);
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                int argb = source.getRGB(x, y);
+                int abgr = (argb & 0xff00ff00) | ((argb & 0x00ff0000) >> 16) | ((argb & 0x000000ff) << 16);
+                image.setPixelABGR(x, y, abgr);
+            }
+        }
+        return image;
     }
 
     private static Path cachePath(String uri) {

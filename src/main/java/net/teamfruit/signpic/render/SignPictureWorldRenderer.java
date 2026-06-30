@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 import net.teamfruit.signpic.SignPictureClient;
 import net.teamfruit.signpic.attr.SignPictureMeta;
 import net.teamfruit.signpic.entry.ContentId;
@@ -77,8 +78,9 @@ public final class SignPictureWorldRenderer {
         SignPictureMeta meta = entry.meta();
         SignPictureMeta.Size size = meta.resolveSize(image.width(), image.height());
         PoseStack stack = context.poseStack();
+        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         stack.pushPose();
-        stack.translate(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        stack.translate(pos.getX() + 0.5 - camera.x, pos.getY() + 0.5 - camera.y, pos.getZ() + 0.5 - camera.z);
         applySignTransform(stack, state);
         stack.translate(meta.offsetX + meta.centerX, meta.offsetY + meta.centerY, 0.03125f + meta.offsetZ + meta.centerZ);
         stack.mulPose(meta.rotation());
