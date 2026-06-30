@@ -1,6 +1,8 @@
 package net.teamfruit.signpic.mixin;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
@@ -51,10 +53,20 @@ public abstract class AbstractSignEditScreenMixin {
             this.text = this.text.setMessage(i, Component.literal(this.messages[i]));
         }
         this.sign.setText(this.text, this.isFrontText);
+        signpic$refreshSignBlock();
         if (!mode.isState(CurrentMode.State.CONTINUE)) {
             mode.clearMode();
             mode.setState(CurrentMode.State.PREVIEW, false);
             mode.setState(CurrentMode.State.SEE, false);
         }
+    }
+
+    private void signpic$refreshSignBlock() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            return;
+        }
+        BlockPos pos = this.sign.getBlockPos();
+        minecraft.level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
     }
 }

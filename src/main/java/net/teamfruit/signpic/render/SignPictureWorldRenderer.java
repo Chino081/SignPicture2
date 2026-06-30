@@ -72,7 +72,7 @@ public final class SignPictureWorldRenderer {
         SignPictureImage image = SignPictureClient.IMAGE_CACHE.get(contentId);
         Identifier texture = image.textureId();
         if (image.status() != SignPictureImage.Status.AVAILABLE || texture == null) {
-            texture = ContentId.ERROR_TEXTURE;
+            return;
         }
         BlockPos pos = sign.getBlockPos();
         BlockState state = level.getBlockState(pos);
@@ -101,7 +101,7 @@ public final class SignPictureWorldRenderer {
         SignPictureImage image = SignPictureClient.IMAGE_CACHE.get(contentId);
         Identifier texture = image.textureId();
         if (image.status() != SignPictureImage.Status.AVAILABLE || texture == null) {
-            texture = ContentId.ERROR_TEXTURE;
+            return;
         }
         float opacity = (float) (mode.isMode(CurrentMode.Mode.PLACE) || mode.isMode(CurrentMode.Mode.SETPREVIEW)
                 ? SignPictureConfig.renderPreviewFloatedOpacity()
@@ -165,14 +165,14 @@ public final class SignPictureWorldRenderer {
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer vertices, float halfWidth, float halfHeight, float u1, float v1, float u2, float v2, int alpha) {
-        vertex(pose, vertices, -halfWidth, -halfHeight, 0.0f, u1, v2, alpha, 0.0f, 0.0f, -1.0f);
-        vertex(pose, vertices, halfWidth, -halfHeight, 0.0f, u2, v2, alpha, 0.0f, 0.0f, -1.0f);
-        vertex(pose, vertices, halfWidth, halfHeight, 0.0f, u2, v1, alpha, 0.0f, 0.0f, -1.0f);
-        vertex(pose, vertices, -halfWidth, halfHeight, 0.0f, u1, v1, alpha, 0.0f, 0.0f, -1.0f);
-        vertex(pose, vertices, -halfWidth, halfHeight, 0.0f, u1, v1, alpha, 0.0f, 0.0f, 1.0f);
-        vertex(pose, vertices, halfWidth, halfHeight, 0.0f, u2, v1, alpha, 0.0f, 0.0f, 1.0f);
-        vertex(pose, vertices, halfWidth, -halfHeight, 0.0f, u2, v2, alpha, 0.0f, 0.0f, 1.0f);
-        vertex(pose, vertices, -halfWidth, -halfHeight, 0.0f, u1, v2, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, -halfWidth, -halfHeight, 0.0f, u1, v1, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, halfWidth, -halfHeight, 0.0f, u2, v1, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, halfWidth, halfHeight, 0.0f, u2, v2, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, -halfWidth, halfHeight, 0.0f, u1, v2, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, -halfWidth, halfHeight, 0.0f, u1, v2, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, halfWidth, halfHeight, 0.0f, u2, v2, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, halfWidth, -halfHeight, 0.0f, u2, v1, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, -halfWidth, -halfHeight, 0.0f, u1, v1, alpha, 0.0f, 0.0f, 1.0f);
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, float x, float y, float z, float u, float v, int alpha, float normalX, float normalY, float normalZ) {

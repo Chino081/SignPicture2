@@ -41,7 +41,7 @@
   "signpic.chat.reload": "SignPicture 图片缓存已清空。",
   "signpic.item.hold": "按住 %s 查看详情",
   "signpic.item.sign.desc": "按下 %s 编辑 SignPicture",
-  "signpic.item.sign.desc.keyconflict": "请在 %1$s 中打开 %2$s 并解除按键冲突！",
+  "signpic.item.sign.desc.keyconflict": "请在 %1$s 中打开 %2$s 并解决按键冲突！",
   "signpic.item.sign.desc.keyconflict.key": " - 按键 %2$s 与 %1$s 冲突",
   "signpic.item.sign.desc.named": "告示牌图片 (%s)",
   "signpic.item.sign.desc.named.prop.size": " - 尺寸：%sx%s",

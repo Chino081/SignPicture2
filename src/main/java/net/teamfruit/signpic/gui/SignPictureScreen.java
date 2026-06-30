@@ -33,6 +33,8 @@ public final class SignPictureScreen extends Screen {
     private int noticeColor = 0xffffff;
     private String rotationMeta = "";
     private final String initialUrl;
+    private int leftWidth;
+    private int rightWidth;
 
     public SignPictureScreen(String initialUrl) {
         super(Component.translatable("signpic.gui.title"));
@@ -45,16 +47,16 @@ public final class SignPictureScreen extends Screen {
 
     @Override
     protected void init() {
-        int leftWidth = Math.max(245, Math.min(500, this.width * 27 / 100));
-        int rightWidth = Math.max(142, Math.min(300, this.width * 16 / 100));
+        this.leftWidth = Math.max(245, Math.min(500, this.width * 27 / 100));
+        this.rightWidth = Math.max(142, Math.min(300, this.width * 16 / 100));
         int margin = 20;
-        int rightX = this.width - rightWidth + 8;
-        int rightButtonWidth = Math.max(118, rightWidth - 28);
+        int rightX = this.width - this.rightWidth + 8;
+        int rightButtonWidth = Math.max(118, this.rightWidth - 28);
         int buttonHeight = 20;
         int bottomY = this.height - 31;
-        int urlRight = Math.max(leftWidth + 80, rightX - 18);
+        int urlRight = Math.max(this.leftWidth + 80, rightX - 18);
 
-        addLeftControls(margin, leftWidth);
+        addLeftControls(margin, this.leftWidth);
 
         this.urlBox = new EditBox(this.font, margin, bottomY, urlRight - margin, 20, Component.translatable("signpic.gui.url"));
         this.urlBox.setMaxLength(2048);
@@ -83,9 +85,8 @@ public final class SignPictureScreen extends Screen {
     }
 
     private void addLeftControls(int margin, int leftWidth) {
-        int labelX = margin + 12;
         int controlX = margin + 60;
-        int fieldWidth = Math.max(96, leftWidth - controlX - margin - 40);
+        int fieldWidth = Math.max(96, leftWidth - controlX - margin - 58);
         int step = 26;
         int rowHeight = 26;
 
@@ -301,24 +302,16 @@ public final class SignPictureScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawOldMainLayout(graphics);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        drawLabels(graphics);
     }
 
     private void drawOldMainLayout(GuiGraphicsExtractor graphics) {
-        int leftWidth = Math.max(245, Math.min(500, this.width * 27 / 100));
-        int rightWidth = Math.max(142, Math.min(300, this.width * 16 / 100));
+        int leftWidth = this.leftWidth == 0 ? Math.max(245, Math.min(500, this.width * 27 / 100)) : this.leftWidth;
+        int rightWidth = this.rightWidth == 0 ? Math.max(142, Math.min(300, this.width * 16 / 100)) : this.rightWidth;
         int previewX = leftWidth + 20;
         int previewY = 20;
         int previewW = Math.max(120, this.width - previewX - rightWidth - 22);
         int previewH = Math.max(120, this.height - 72);
-
-        graphics.centeredText(this.font, Component.literal("Size"), leftWidth / 2, 18, 0xffffff);
-        graphics.text(this.font, "W", 32, 53, 0xffffff, true);
-        graphics.text(this.font, "H", 38, 88, 0xffffff, true);
-        graphics.centeredText(this.font, Component.literal("Offset"), leftWidth / 2, 126, 0xffffff);
-        graphics.text(this.font, "X", 38, 158, 0xffffff, true);
-        graphics.text(this.font, "Y", 38, 193, 0xffffff, true);
-        graphics.text(this.font, "Z", 38, 228, 0xffffff, true);
-        graphics.centeredText(this.font, Component.literal("Rotation"), leftWidth / 2, 264, 0xffffff);
 
         graphics.fill(previewX, previewY, previewX + previewW, previewY + previewH, 0xffcfcfcf);
         graphics.outline(previewX, previewY, previewW, previewH, 0xff000000);
@@ -330,6 +323,18 @@ public final class SignPictureScreen extends Screen {
             int noticeY = Math.max(previewY + previewH - 22, this.height - 53);
             graphics.centeredText(this.font, notice, previewX + previewW / 2, noticeY, noticeColor);
         }
+    }
+
+    private void drawLabels(GuiGraphicsExtractor graphics) {
+        int leftWidth = this.leftWidth == 0 ? Math.max(245, Math.min(500, this.width * 27 / 100)) : this.leftWidth;
+        graphics.centeredText(this.font, Component.literal("Size"), leftWidth / 2, 18, 0xffffff);
+        graphics.text(this.font, "W", 16, 53, 0xffffff, true);
+        graphics.text(this.font, "H", 16, 88, 0xffffff, true);
+        graphics.centeredText(this.font, Component.literal("Offset"), leftWidth / 2, 126, 0xffffff);
+        graphics.text(this.font, "X", 16, 158, 0xffffff, true);
+        graphics.text(this.font, "Y", 16, 193, 0xffffff, true);
+        graphics.text(this.font, "Z", 16, 228, 0xffffff, true);
+        graphics.centeredText(this.font, Component.literal("Rotation"), leftWidth / 2, 264, 0xffffff);
     }
 
     private void drawPreviewContent(GuiGraphicsExtractor graphics, int previewX, int previewY, int previewW, int previewH) {
