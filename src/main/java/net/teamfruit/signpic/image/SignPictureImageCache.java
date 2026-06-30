@@ -25,11 +25,7 @@ import java.util.concurrent.Executors;
 
 public final class SignPictureImageCache {
     private final Map<ContentId, SignPictureImage> images = new ConcurrentHashMap<>();
-    private final ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, SignPictureConfig.contentLoadThreads()), runnable -> {
-        Thread thread = new Thread(runnable, "signpic-content");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private ExecutorService executor;
 
     public SignPictureImage get(ContentId id) {
         return images.computeIfAbsent(id, this::startLoad);
@@ -80,8 +76,19 @@ public final class SignPictureImageCache {
             image.message("Resource");
             return image;
         }
-        CompletableFuture.runAsync(() -> loadRemote(id, image), executor);
+        CompletableFuture.runAsync(() -> loadRemote(id, image), executor());
         return image;
+    }
+
+    private synchronized ExecutorService executor() {
+        if (executor == null) {
+            executor = Executors.newFixedThreadPool(Math.max(1, SignPictureConfig.contentLoadThreads()), runnable -> {
+                Thread thread = new Thread(runnable, "signpic-content");
+                thread.setDaemon(true);
+                return thread;
+            });
+        }
+        return executor;
     }
 
     private void loadRemote(ContentId id, SignPictureImage image) {
