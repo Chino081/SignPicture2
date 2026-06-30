@@ -33,12 +33,23 @@ public final class SignPictureScreen extends Screen {
     private int noticeColor = 0xffffff;
     private String rotationMeta = "";
     private final String initialUrl;
+    private final EntryId initialEntry;
     private int leftWidth;
     private int rightWidth;
+    private boolean loadingInitialValues;
 
     public SignPictureScreen(String initialUrl) {
+        this(initialUrl, EntryId.BLANK);
+    }
+
+    public SignPictureScreen(EntryId initialEntry) {
+        this("", initialEntry);
+    }
+
+    private SignPictureScreen(String initialUrl, EntryId initialEntry) {
         super(Component.translatable("signpic.gui.title"));
         this.initialUrl = initialUrl == null ? "" : initialUrl;
+        this.initialEntry = initialEntry == null ? EntryId.BLANK : initialEntry;
     }
 
     public static void openWith(String url) {
@@ -55,15 +66,24 @@ public final class SignPictureScreen extends Screen {
         int buttonHeight = 20;
         int bottomY = this.height - 31;
         int urlRight = Math.max(this.leftWidth + 80, rightX - 18);
+        InitialValues initialValues = InitialValues.from(this.initialUrl, this.initialEntry);
 
+        this.loadingInitialValues = true;
         addLeftControls(margin, this.leftWidth);
+        this.widthBox.setValue(initialValues.width());
+        this.heightBox.setValue(initialValues.height());
+        this.offsetXBox.setValue(initialValues.offsetX());
+        this.offsetYBox.setValue(initialValues.offsetY());
+        this.offsetZBox.setValue(initialValues.offsetZ());
+        this.rotationMeta = initialValues.rotationMeta();
 
         this.urlBox = new EditBox(this.font, margin, bottomY, urlRight - margin, 20, Component.translatable("signpic.gui.url"));
         this.urlBox.setMaxLength(2048);
         this.urlBox.setHint(Component.translatable("signpic.gui.placeholder.url"));
         this.urlBox.setResponder(value -> updateOutput());
-        this.urlBox.setValue(this.initialUrl);
+        this.urlBox.setValue(initialValues.url());
         this.addRenderableWidget(this.urlBox);
+        this.loadingInitialValues = false;
 
         addRightButton(rightX, 22, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.see"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE));
         addRightButton(rightX, 62, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.preview"), button -> togglePreview());
@@ -202,6 +222,9 @@ public final class SignPictureScreen extends Screen {
     }
 
     private void updateOutput() {
+        if (this.loadingInitialValues) {
+            return;
+        }
         EntryId entry = currentEntry();
         CurrentMode.INSTANCE.setEntryId(entry);
         updateNotice(entry);
@@ -395,5 +418,50 @@ public final class SignPictureScreen extends Screen {
         graphics.outline(x, y, width, height, color);
         graphics.fill(x + width / 2 - 1, y, x + width / 2 + 1, y + height, color);
         graphics.fill(x, y + height / 2 - 1, x + width, y + height / 2 + 1, color);
+    }
+
+    private record InitialValues(String url, String width, String height, String offsetX, String offsetY, String offsetZ, String rotationMeta) {
+        static InitialValues from(String explicitUrl, EntryId explicitEntry) {
+            EntryId remembered = explicitEntry != null && explicitEntry.isValid() ? explicitEntry : CurrentMode.INSTANCE.entryId();
+            ContentId rememberedContent = remembered.contentId();
+            String url = explicitUrl == null || explicitUrl.isBlank()
+                    ? rememberedContent == null ? "" : rememberedContent.uri()
+                    : explicitUrl.trim();
+            SignPictureMeta meta = remembered.meta();
+            String width = meta.widthDefined ? trim(meta.width) : "";
+            String height = meta.heightDefined ? trim(meta.height) : "";
+            String offsetX = trim(meta.offsetX);
+            String offsetY = trim(meta.offsetY);
+            String offsetZ = trim(meta.offsetZ);
+            return new InitialValues(url, width, height, offsetX, offsetY, offsetZ, extractRotationMeta(remembered.metaSourceOrEmpty()));
+        }
+
+        private static String extractRotationMeta(String source) {
+            if (source == null || source.isBlank()) {
+                return "";
+            }
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < source.length(); i++) {
+                char key = source.charAt(i);
+                if (!isRotationKey(key)) {
+                    continue;
+                }
+                int valueStart = i + 1;
+                int valueEnd = valueStart;
+                while (valueEnd < source.length() && isNumberChar(source.charAt(valueEnd))) {
+                    valueEnd++;
+                }
+                builder.append(key).append(source, valueStart, valueEnd);
+            }
+            return builder.toString();
+        }
+
+        private static boolean isRotationKey(char key) {
+            return key == 'X' || key == 'Y' || key == 'Z' || key == 'A' || key == 'I' || key == 'J' || key == 'K';
+        }
+
+        private static boolean isNumberChar(char ch) {
+            return ch == '-' || ch == '+' || ch == '.' || ch == 'E' || ch == 'e' || Character.isDigit(ch);
+        }
     }
 }

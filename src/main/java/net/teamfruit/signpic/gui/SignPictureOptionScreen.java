@@ -28,7 +28,7 @@ public final class SignPictureOptionScreen extends Screen {
         int y = Math.max(36, (this.height - 170) / 2);
         addRenderableWidget(Button.builder(Component.translatable("signpic.gui.settings.sign.load"), button -> {
             CurrentMode.INSTANCE.setEntryId(entry);
-            Minecraft.getInstance().setScreenAndShow(new SignPictureScreen(entry.contentId() == null ? "" : entry.contentId().uri()));
+            Minecraft.getInstance().setScreenAndShow(new SignPictureScreen(entry));
         }).bounds(x, y, width, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("signpic.gui.settings.sign.load.content"), button -> {
             EntryId old = CurrentMode.INSTANCE.entryId();
