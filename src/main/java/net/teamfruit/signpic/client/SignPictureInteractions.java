@@ -1,6 +1,8 @@
 package net.teamfruit.signpic.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,11 +31,30 @@ public final class SignPictureInteractions {
                     }
                 }
             } else if (mode.isMode(CurrentMode.Mode.SETPREVIEW)) {
-                mode.setState(CurrentMode.State.PREVIEW, true);
-                mode.clearMode();
-                client.setScreenAndShow(new SignPictureScreen(mode.entryId().contentId() == null ? "" : mode.entryId().contentId().uri()));
+                if (capturePreviewPlacement(client, mode)) {
+                    mode.setState(CurrentMode.State.PREVIEW, true);
+                    mode.clearMode();
+                }
             }
         }
+    }
+
+    public static boolean capturePreviewPlacement(Minecraft client, CurrentMode mode) {
+        if (client.level == null || client.player == null || client.hitResult == null || client.hitResult.getType() != HitResult.Type.BLOCK) {
+            return false;
+        }
+        BlockHitResult hit = (BlockHitResult) client.hitResult;
+        Direction side = hit.getDirection();
+        if (side == Direction.DOWN) {
+            return false;
+        }
+        BlockPos target = hit.getBlockPos().relative(side);
+        if (side.getAxis().isHorizontal()) {
+            mode.setPreview(target, side, true);
+        } else {
+            mode.setPreview(target, client.player.getDirection().getOpposite(), false);
+        }
+        return true;
     }
 
     private static EntryId lookingAtSignPicture(Minecraft client) {

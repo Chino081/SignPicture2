@@ -1,5 +1,7 @@
 package net.teamfruit.signpic.mode;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.teamfruit.signpic.entry.EntryId;
 
 import java.util.EnumSet;
@@ -10,6 +12,9 @@ public final class CurrentMode {
     private boolean shortening;
     private EntryId handSign = EntryId.BLANK;
     private EntryId entryId = EntryId.BLANK;
+    private BlockPos previewPos;
+    private Direction previewFacing = Direction.NORTH;
+    private boolean previewWall;
     private Mode mode = Mode.NONE;
     private final EnumSet<State> states = EnumSet.noneOf(State.class);
 
@@ -78,6 +83,33 @@ public final class CurrentMode {
 
     public void setHandSign(EntryId handSign) {
         this.handSign = handSign == null ? EntryId.BLANK : handSign;
+    }
+
+    public void setPreview(BlockPos pos, Direction facing, boolean wall) {
+        this.previewPos = pos == null ? null : pos.immutable();
+        this.previewFacing = facing == null ? Direction.NORTH : facing;
+        this.previewWall = wall;
+    }
+
+    public void clearPreview() {
+        this.previewPos = null;
+        this.previewWall = false;
+    }
+
+    public boolean hasPreview() {
+        return this.previewPos != null;
+    }
+
+    public BlockPos previewPos() {
+        return this.previewPos;
+    }
+
+    public Direction previewFacing() {
+        return this.previewFacing;
+    }
+
+    public boolean previewWall() {
+        return this.previewWall;
     }
 
     public enum Mode {

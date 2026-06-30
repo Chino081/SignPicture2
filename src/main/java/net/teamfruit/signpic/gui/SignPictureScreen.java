@@ -9,8 +9,10 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.teamfruit.signpic.SignPictureClient;
+import net.teamfruit.signpic.attr.SignPictureMeta;
 import net.teamfruit.signpic.entry.ContentId;
 import net.teamfruit.signpic.entry.EntryId;
+import net.teamfruit.signpic.image.SignPictureImage;
 import net.teamfruit.signpic.mode.CurrentMode;
 
 import java.awt.Desktop;
@@ -163,8 +165,11 @@ public final class SignPictureScreen extends Screen {
         if (CurrentMode.INSTANCE.isState(CurrentMode.State.PREVIEW)) {
             CurrentMode.INSTANCE.setMode(CurrentMode.Mode.SETPREVIEW);
             onClose();
-        } else if (CurrentMode.INSTANCE.isMode(CurrentMode.Mode.SETPREVIEW)) {
-            CurrentMode.INSTANCE.clearMode();
+        } else {
+            if (CurrentMode.INSTANCE.isMode(CurrentMode.Mode.SETPREVIEW)) {
+                CurrentMode.INSTANCE.clearMode();
+            }
+            CurrentMode.INSTANCE.clearPreview();
         }
     }
 
@@ -180,6 +185,7 @@ public final class SignPictureScreen extends Screen {
             CurrentMode.INSTANCE.clearMode();
             CurrentMode.INSTANCE.setEntryId(EntryId.BLANK);
             CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, false);
+            CurrentMode.INSTANCE.clearPreview();
             updateNotice(entry);
             return;
         }
@@ -318,16 +324,71 @@ public final class SignPictureScreen extends Screen {
         graphics.outline(previewX, previewY, previewW, previewH, 0xff000000);
         graphics.outline(previewX + 1, previewY + 1, previewW - 2, previewH - 2, 0xff000000);
 
+        drawPreviewContent(graphics, previewX, previewY, previewW, previewH);
+
+        if (!notice.getString().isEmpty()) {
+            int noticeY = Math.max(previewY + previewH - 22, this.height - 53);
+            graphics.centeredText(this.font, notice, previewX + previewW / 2, noticeY, noticeColor);
+        }
+    }
+
+    private void drawPreviewContent(GuiGraphicsExtractor graphics, int previewX, int previewY, int previewW, int previewH) {
+        int innerX = previewX + 42;
+        int innerY = previewY + 42;
+        int innerW = Math.max(16, previewW - 84);
+        int innerH = Math.max(16, previewH - 84);
+        EntryId entry = currentEntry();
+        ContentId contentId = entry.contentId();
+        if (entry.isValid() && contentId != null) {
+            SignPictureImage image = SignPictureClient.IMAGE_CACHE.get(contentId);
+            Identifier texture = image.textureId();
+            if (image.status() == SignPictureImage.Status.AVAILABLE && texture != null) {
+                SignPictureMeta.Size size = entry.meta().resolveSize(image.width(), image.height());
+                float aspect = Math.abs(size.width() / Math.max(0.0001f, size.height()));
+                if (!Float.isFinite(aspect) || aspect <= 0.0f) {
+                    aspect = image.width() / (float) Math.max(1, image.height());
+                }
+                int drawW = innerW;
+                int drawH = Math.max(1, Math.round(drawW / aspect));
+                if (drawH > innerH) {
+                    drawH = innerH;
+                    drawW = Math.max(1, Math.round(drawH * aspect));
+                }
+                int drawX = innerX + (innerW - drawW) / 2;
+                int drawY = innerY + (innerH - drawH) / 2;
+                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, drawX, drawY, 0.0f, 0.0f, drawW, drawH, image.width(), image.height());
+                if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+                    drawSeeOverlay(graphics, drawX, drawY, drawW, drawH);
+                }
+                return;
+            }
+            drawDefaultLogo(graphics, previewX, previewY, previewW, previewH);
+            Component status = Component.literal(image.status().name() + (image.message().isEmpty() ? "" : ": " + image.message()));
+            graphics.centeredText(this.font, status, previewX + previewW / 2, previewY + previewH / 2 + 98, 0xff5555);
+            if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+                drawSeeOverlay(graphics, innerX, innerY, innerW, innerH);
+            }
+            return;
+        }
+        drawDefaultLogo(graphics, previewX, previewY, previewW, previewH);
+        if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+            drawSeeOverlay(graphics, innerX, innerY, innerW, innerH);
+        }
+    }
+
+    private void drawDefaultLogo(GuiGraphicsExtractor graphics, int previewX, int previewY, int previewW, int previewH) {
         int logoSize = Math.min(Math.min(previewW - 42, previewH - 42), 400);
         int logoX = previewX + (previewW - logoSize) / 2;
         int logoY = previewY + (previewH - logoSize) / 2;
         if (logoSize > 16) {
             graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, logoX, logoY, 0.0f, 0.0f, logoSize, logoSize, 400, 400);
         }
+    }
 
-        if (!notice.getString().isEmpty()) {
-            int noticeY = Math.max(previewY + previewH - 22, this.height - 53);
-            graphics.centeredText(this.font, notice, previewX + previewW / 2, noticeY, noticeColor);
-        }
+    private void drawSeeOverlay(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+        int color = 0x99555555;
+        graphics.outline(x, y, width, height, color);
+        graphics.fill(x + width / 2 - 1, y, x + width / 2 + 1, y + height, color);
+        graphics.fill(x, y + height / 2 - 1, x + width, y + height / 2 + 1, color);
     }
 }

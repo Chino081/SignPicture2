@@ -21,9 +21,12 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import net.teamfruit.signpic.SignPictureClient;
 import net.teamfruit.signpic.attr.SignPictureMeta;
+import net.teamfruit.signpic.client.SignPictureInteractions;
+import net.teamfruit.signpic.config.SignPictureConfig;
 import net.teamfruit.signpic.entry.ContentId;
 import net.teamfruit.signpic.entry.EntryId;
 import net.teamfruit.signpic.image.SignPictureImage;
+import net.teamfruit.signpic.mode.CurrentMode;
 import org.joml.Quaternionf;
 
 public final class SignPictureWorldRenderer {
@@ -51,6 +54,7 @@ public final class SignPictureWorldRenderer {
                 }
             }
         }
+        renderPreview(context, minecraft);
     }
 
     private static void renderSign(LevelRenderContext context, ClientLevel level, SignBlockEntity sign) {
@@ -75,13 +79,45 @@ public final class SignPictureWorldRenderer {
         if (!(state.getBlock() instanceof SignBlock)) {
             return;
         }
+        submitImage(context, pos, stack -> applySignTransform(stack, state), entry, image, texture, 1.0f);
+    }
+
+    private static void renderPreview(LevelRenderContext context, Minecraft minecraft) {
+        CurrentMode mode = CurrentMode.INSTANCE;
+        if (!mode.isState(CurrentMode.State.PREVIEW)) {
+            return;
+        }
+        EntryId entry = mode.entryId();
+        ContentId contentId = entry.contentId();
+        if (!entry.isValid() || contentId == null) {
+            return;
+        }
+        if (mode.isMode(CurrentMode.Mode.PLACE) || mode.isMode(CurrentMode.Mode.SETPREVIEW)) {
+            SignPictureInteractions.capturePreviewPlacement(minecraft, mode);
+        }
+        if (!mode.hasPreview()) {
+            return;
+        }
+        SignPictureImage image = SignPictureClient.IMAGE_CACHE.get(contentId);
+        Identifier texture = image.textureId();
+        if (image.status() != SignPictureImage.Status.AVAILABLE || texture == null) {
+            texture = ContentId.ERROR_TEXTURE;
+        }
+        float opacity = (float) (mode.isMode(CurrentMode.Mode.PLACE) || mode.isMode(CurrentMode.Mode.SETPREVIEW)
+                ? SignPictureConfig.renderPreviewFloatedOpacity()
+                : SignPictureConfig.renderPreviewFixedOpacity());
+        Direction facing = mode.previewFacing();
+        boolean wall = mode.previewWall();
+        submitImage(context, mode.previewPos(), stack -> applyPreviewTransform(stack, facing, wall), entry, image, texture, opacity);
+    }
+
+    private static void submitImage(LevelRenderContext context, BlockPos pos, Transform transform, EntryId entry, SignPictureImage image, Identifier texture, float opacityMultiplier) {
         SignPictureMeta meta = entry.meta();
         SignPictureMeta.Size size = meta.resolveSize(image.width(), image.height());
-        PoseStack stack = context.poseStack();
+        PoseStack stack = new PoseStack();
         Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
-        stack.pushPose();
         stack.translate(pos.getX() + 0.5 - camera.x, pos.getY() + 0.5 - camera.y, pos.getZ() + 0.5 - camera.z);
-        applySignTransform(stack, state);
+        transform.apply(stack);
         stack.translate(meta.offsetX + meta.centerX, meta.offsetY + meta.centerY, 0.03125f + meta.offsetZ + meta.centerZ);
         stack.mulPose(meta.rotation());
         float halfWidth = size.width() * 0.5f;
@@ -90,10 +126,13 @@ public final class SignPictureWorldRenderer {
         float v1 = meta.v;
         float u2 = meta.u + meta.textureWidth / Math.max(0.0001f, meta.splitWidth);
         float v2 = meta.v + meta.textureHeight / Math.max(0.0001f, meta.splitHeight);
-        int alpha = Math.max(0, Math.min(255, Math.round(meta.opacity * 255.0f)));
+        int alpha = Math.max(0, Math.min(255, Math.round(meta.opacity * opacityMultiplier * 255.0f)));
         SubmitNodeCollector collector = context.submitNodeCollector();
-        collector.submitCustomGeometry(stack, RenderTypes.entityTranslucent(texture), (pose, vertices) -> quad(vertices, halfWidth, halfHeight, u1, v1, u2, v2, alpha));
-        stack.popPose();
+        collector.submitCustomGeometry(stack, RenderTypes.entityTranslucent(texture), (pose, vertices) -> quad(pose, vertices, halfWidth, halfHeight, u1, v1, u2, v2, alpha));
+        if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+            int guideAlpha = Math.max(0, Math.min(255, Math.round(opacityMultiplier * (float) SignPictureConfig.renderSeeOpacity() * 255.0f)));
+            collector.submitCustomGeometry(stack, RenderTypes.linesTranslucent(), (pose, vertices) -> guide(pose, vertices, halfWidth, halfHeight, guideAlpha));
+        }
     }
 
     private static void applySignTransform(PoseStack stack, BlockState state) {
@@ -115,10 +154,46 @@ public final class SignPictureWorldRenderer {
         stack.scale(0.6666667f, -0.6666667f, 0.6666667f);
     }
 
-    private static void quad(VertexConsumer vertices, float halfWidth, float halfHeight, float u1, float v1, float u2, float v2, int alpha) {
-        vertices.addVertex(-halfWidth, -halfHeight, 0.0f).setColor(255, 255, 255, alpha).setUv(u1, v2).setOverlay(0).setLight(0xf000f0).setNormal(0.0f, 0.0f, -1.0f);
-        vertices.addVertex(halfWidth, -halfHeight, 0.0f).setColor(255, 255, 255, alpha).setUv(u2, v2).setOverlay(0).setLight(0xf000f0).setNormal(0.0f, 0.0f, -1.0f);
-        vertices.addVertex(halfWidth, halfHeight, 0.0f).setColor(255, 255, 255, alpha).setUv(u2, v1).setOverlay(0).setLight(0xf000f0).setNormal(0.0f, 0.0f, -1.0f);
-        vertices.addVertex(-halfWidth, halfHeight, 0.0f).setColor(255, 255, 255, alpha).setUv(u1, v1).setOverlay(0).setLight(0xf000f0).setNormal(0.0f, 0.0f, -1.0f);
+    private static void applyPreviewTransform(PoseStack stack, Direction facing, boolean wall) {
+        stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180.0f - facing.toYRot())));
+        if (wall) {
+            stack.translate(0.0f, 0.12f, -0.4375f);
+        } else {
+            stack.translate(0.0f, 0.12f, 0.0f);
+        }
+        stack.scale(0.6666667f, -0.6666667f, 0.6666667f);
+    }
+
+    private static void quad(PoseStack.Pose pose, VertexConsumer vertices, float halfWidth, float halfHeight, float u1, float v1, float u2, float v2, int alpha) {
+        vertex(pose, vertices, -halfWidth, -halfHeight, 0.0f, u1, v2, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, halfWidth, -halfHeight, 0.0f, u2, v2, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, halfWidth, halfHeight, 0.0f, u2, v1, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, -halfWidth, halfHeight, 0.0f, u1, v1, alpha, 0.0f, 0.0f, -1.0f);
+        vertex(pose, vertices, -halfWidth, halfHeight, 0.0f, u1, v1, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, halfWidth, halfHeight, 0.0f, u2, v1, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, halfWidth, -halfHeight, 0.0f, u2, v2, alpha, 0.0f, 0.0f, 1.0f);
+        vertex(pose, vertices, -halfWidth, -halfHeight, 0.0f, u1, v2, alpha, 0.0f, 0.0f, 1.0f);
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, float x, float y, float z, float u, float v, int alpha, float normalX, float normalY, float normalZ) {
+        vertices.addVertex(pose, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v).setOverlay(0).setLight(0xf000f0).setNormal(pose, normalX, normalY, normalZ);
+    }
+
+    private static void guide(PoseStack.Pose pose, VertexConsumer vertices, float halfWidth, float halfHeight, int alpha) {
+        line(pose, vertices, -halfWidth, -halfHeight, halfWidth, -halfHeight, alpha);
+        line(pose, vertices, halfWidth, -halfHeight, halfWidth, halfHeight, alpha);
+        line(pose, vertices, halfWidth, halfHeight, -halfWidth, halfHeight, alpha);
+        line(pose, vertices, -halfWidth, halfHeight, -halfWidth, -halfHeight, alpha);
+        line(pose, vertices, -halfWidth, 0.0f, halfWidth, 0.0f, alpha);
+        line(pose, vertices, 0.0f, -halfHeight, 0.0f, halfHeight, alpha);
+    }
+
+    private static void line(PoseStack.Pose pose, VertexConsumer vertices, float x1, float y1, float x2, float y2, int alpha) {
+        vertices.addVertex(pose, x1, y1, 0.001f).setColor(128, 128, 128, alpha).setNormal(pose, 0.0f, 0.0f, 1.0f).setLineWidth(1.0f);
+        vertices.addVertex(pose, x2, y2, 0.001f).setColor(128, 128, 128, alpha).setNormal(pose, 0.0f, 0.0f, 1.0f).setLineWidth(1.0f);
+    }
+
+    private interface Transform {
+        void apply(PoseStack stack);
     }
 }
