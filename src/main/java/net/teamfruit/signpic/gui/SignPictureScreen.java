@@ -5,7 +5,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.teamfruit.signpic.SignPictureClient;
 import net.teamfruit.signpic.entry.ContentId;
 import net.teamfruit.signpic.entry.EntryId;
 import net.teamfruit.signpic.mode.CurrentMode;
@@ -14,18 +17,19 @@ import java.awt.Desktop;
 import java.net.URI;
 
 public final class SignPictureScreen extends Screen {
+    private static final Identifier LOGO = Identifier.fromNamespaceAndPath(SignPictureClient.MOD_ID, "textures/logo.png");
+    private static final int MAX_SIGN_TEXT = 60;
+
     private EditBox urlBox;
     private EditBox widthBox;
     private EditBox heightBox;
     private EditBox offsetXBox;
     private EditBox offsetYBox;
     private EditBox offsetZBox;
-    private EditBox rotationBox;
-    private EditBox metaBox;
-    private EditBox outputBox;
     private Button placeButton;
     private Component notice = Component.empty();
     private int noticeColor = 0xffffff;
+    private String rotationMeta = "";
     private final String initialUrl;
 
     public SignPictureScreen(String initialUrl) {
@@ -39,129 +43,185 @@ public final class SignPictureScreen extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = Math.min(520, this.width - 40);
-        int x = (this.width - panelWidth) / 2;
-        int y = 38;
-        int fieldWidth = panelWidth - 122;
-        this.urlBox = inputBox(x, y, fieldWidth, "signpic.gui.url");
-        this.urlBox.setValue(initialUrl);
-        this.widthBox = inputBox(x, y + 32, (fieldWidth - 8) / 2, "signpic.gui.width");
-        this.heightBox = inputBox(x + (fieldWidth + 8) / 2, y + 32, (fieldWidth - 8) / 2, "signpic.gui.height");
-        int thirds = (fieldWidth - 16) / 3;
-        this.offsetXBox = inputBox(x, y + 64, thirds, "signpic.gui.offset_x");
-        this.offsetYBox = inputBox(x + thirds + 8, y + 64, thirds, "signpic.gui.offset_y");
-        this.offsetZBox = inputBox(x + (thirds + 8) * 2, y + 64, thirds, "signpic.gui.offset_z");
-        this.rotationBox = inputBox(x, y + 96, fieldWidth, "signpic.gui.rotation");
-        this.metaBox = inputBox(x, y + 128, fieldWidth, "signpic.gui.meta");
-        this.outputBox = box(x, y + 160, fieldWidth, "signpic.gui.output");
-        this.outputBox.setEditable(false);
-        this.addRenderableWidget(urlBox);
-        this.addRenderableWidget(widthBox);
-        this.addRenderableWidget(heightBox);
-        this.addRenderableWidget(offsetXBox);
-        this.addRenderableWidget(offsetYBox);
-        this.addRenderableWidget(offsetZBox);
-        this.addRenderableWidget(rotationBox);
-        this.addRenderableWidget(metaBox);
-        this.addRenderableWidget(outputBox);
-        int buttonX = x + fieldWidth + 10;
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.editor.see"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE))
-                .bounds(buttonX, y, 112, 20)
-                .build());
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.editor.preview"), button -> {
-                    CurrentMode.INSTANCE.toggleState(CurrentMode.State.PREVIEW);
-                    if (CurrentMode.INSTANCE.isState(CurrentMode.State.PREVIEW)) {
-                        CurrentMode.INSTANCE.setMode(CurrentMode.Mode.SETPREVIEW);
-                        onClose();
-                    } else if (CurrentMode.INSTANCE.isMode(CurrentMode.Mode.SETPREVIEW)) {
-                        CurrentMode.INSTANCE.clearMode();
-                    }
-                }).bounds(buttonX, y + 24, 112, 20)
-                .build());
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.editor.continue"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.CONTINUE))
-                .bounds(buttonX, y + 48, 112, 20)
-                .build());
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.editor.option"), button -> {
-                    CurrentMode.INSTANCE.setMode(CurrentMode.Mode.OPTION);
-                    CurrentMode.INSTANCE.setState(CurrentMode.State.SEE, true);
-                    onClose();
-                }).bounds(buttonX, y + 72, 112, 20)
-                .build());
-        this.placeButton = Button.builder(Component.translatable("signpic.gui.editor.place"), button -> {
-                    updateOutput();
-                    EntryId entry = EntryId.from(outputBox.getValue());
-                    if (!entry.isValid() || !entry.isPlaceable()) {
-                        CurrentMode.INSTANCE.clearMode();
-                        CurrentMode.INSTANCE.setEntryId(EntryId.BLANK);
-                        CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, false);
-                        updateNotice(entry);
-                        return;
-                    }
-                    CurrentMode.INSTANCE.setEntryId(entry);
-                    CurrentMode.INSTANCE.setMode(CurrentMode.Mode.PLACE);
-                    CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, true);
-                    onClose();
-                }).bounds(buttonX, y + 96, 112, 20).build();
-        this.addRenderableWidget(this.placeButton);
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.copy"), button -> copyOutput())
-                .bounds(buttonX, y + 128, 112, 20)
-                .build());
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.editor.openurl"), button -> openUrl())
-                .bounds(buttonX, y + 152, 112, 20)
-                .build());
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-                .bounds(buttonX, y + 176, 112, 20)
-                .build());
+        int leftWidth = Math.max(245, Math.min(500, this.width * 27 / 100));
+        int rightWidth = Math.max(142, Math.min(300, this.width * 16 / 100));
+        int margin = 20;
+        int rightX = this.width - rightWidth + 8;
+        int rightButtonWidth = Math.max(118, rightWidth - 28);
+        int buttonHeight = 20;
+        int bottomY = this.height - 31;
+        int urlRight = Math.max(leftWidth + 80, rightX - 18);
+
+        addLeftControls(margin, leftWidth);
+
+        this.urlBox = new EditBox(this.font, margin, bottomY, urlRight - margin, 20, Component.translatable("signpic.gui.url"));
+        this.urlBox.setMaxLength(2048);
+        this.urlBox.setHint(Component.translatable("signpic.gui.placeholder.url"));
+        this.urlBox.setResponder(value -> updateOutput());
+        this.urlBox.setValue(this.initialUrl);
+        this.addRenderableWidget(this.urlBox);
+
+        addRightButton(rightX, 22, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.see"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE));
+        addRightButton(rightX, 62, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.preview"), button -> togglePreview());
+        addRightButton(rightX, 102, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.upload"), button -> {
+            notice = Component.translatable("signpic.gui.notice.upload_unavailable");
+            noticeColor = 0xffaa00;
+        });
+        addRightButton(rightX, 142, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.openurl"), button -> openUrl());
+        addRightButton(rightX, 182, rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.paste"), button -> pasteUrl());
+        addRightButton(rightX, Math.max(222, this.height - 118), rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.continue"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.CONTINUE));
+        addRightButton(rightX, Math.max(262, this.height - 78), rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.option"), button -> {
+            CurrentMode.INSTANCE.setMode(CurrentMode.Mode.OPTION);
+            CurrentMode.INSTANCE.setState(CurrentMode.State.SEE, true);
+            onClose();
+        });
+        this.placeButton = addRightButton(rightX, Math.max(302, this.height - 38), rightButtonWidth, buttonHeight, Component.translatable("signpic.gui.editor.place"), button -> place());
+
         updateOutput();
     }
 
+    private void addLeftControls(int margin, int leftWidth) {
+        int labelX = margin + 12;
+        int controlX = margin + 60;
+        int fieldWidth = Math.max(96, leftWidth - controlX - margin - 40);
+        int step = 26;
+        int rowHeight = 26;
+
+        this.widthBox = inputBox(controlX + step + 4, 47, fieldWidth, "signpic.gui.size.aspect");
+        this.heightBox = inputBox(controlX + step + 4, 82, fieldWidth, "signpic.gui.size.aspect");
+        this.offsetXBox = inputBox(controlX + step + 4, 153, fieldWidth, "signpic.gui.offset_x");
+        this.offsetYBox = inputBox(controlX + step + 4, 188, fieldWidth, "signpic.gui.offset_y");
+        this.offsetZBox = inputBox(controlX + step + 4, 223, fieldWidth, "signpic.gui.offset_z");
+
+        setDefaultOffset(this.offsetXBox);
+        setDefaultOffset(this.offsetYBox);
+        setDefaultOffset(this.offsetZBox);
+
+        this.addRenderableWidget(this.widthBox);
+        this.addRenderableWidget(this.heightBox);
+        this.addRenderableWidget(this.offsetXBox);
+        this.addRenderableWidget(this.offsetYBox);
+        this.addRenderableWidget(this.offsetZBox);
+
+        smallButton("-", controlX, 47, step, rowHeight, () -> stepPositiveSize(this.widthBox, -0.5f));
+        smallButton("+", controlX + step + 8 + fieldWidth, 47, step, rowHeight, () -> stepPositiveSize(this.widthBox, 0.5f));
+        smallButton("-", controlX, 82, step, rowHeight, () -> stepPositiveSize(this.heightBox, -0.5f));
+        smallButton("+", controlX + step + 8 + fieldWidth, 82, step, rowHeight, () -> stepPositiveSize(this.heightBox, 0.5f));
+
+        smallButton("<-", controlX, 153, step, rowHeight, () -> stepNumber(this.offsetXBox, -0.5f));
+        smallButton("->", controlX + step + 8 + fieldWidth, 153, step, rowHeight, () -> stepNumber(this.offsetXBox, 0.5f));
+        smallButton("v", controlX, 188, step, rowHeight, () -> stepNumber(this.offsetYBox, -0.5f));
+        smallButton("^", controlX + step + 8 + fieldWidth, 188, step, rowHeight, () -> stepNumber(this.offsetYBox, 0.5f));
+        smallButton("/", controlX, 223, step, rowHeight, () -> stepNumber(this.offsetZBox, -0.5f));
+        smallButton("\\", controlX + step + 8 + fieldWidth, 223, step, rowHeight, () -> stepNumber(this.offsetZBox, 0.5f));
+
+        int rotationX = Math.max(controlX + step + 8 + fieldWidth - 68, margin + 190);
+        smallButton("+", rotationX, 273, 54, rowHeight, () -> setRotation("Z1"));
+        smallButton("-", rotationX + 62, 273, 54, rowHeight, () -> setRotation(""));
+    }
+
     private EditBox inputBox(int x, int y, int width, String hint) {
-        EditBox box = box(x, y, width, hint);
+        EditBox box = new EditBox(this.font, x, y, width, 24, Component.translatable(hint));
+        box.setMaxLength(2048);
+        box.setHint(Component.translatable(hint));
         box.setResponder(value -> updateOutput());
         return box;
     }
 
-    private EditBox box(int x, int y, int width, String hint) {
-        EditBox box = new EditBox(this.font, x, y, width, 20, Component.translatable(hint));
-        box.setMaxLength(2048);
-        box.setHint(Component.translatable(hint));
-        return box;
+    private Button addRightButton(int x, int y, int width, int height, Component text, Button.OnPress press) {
+        Button button = Button.builder(text, press).bounds(x, y, width, height).build();
+        this.addRenderableWidget(button);
+        return button;
+    }
+
+    private void smallButton(String text, int x, int y, int width, int height, Runnable runnable) {
+        this.addRenderableWidget(Button.builder(Component.literal(text), button -> runnable.run()).bounds(x, y, width, height).build());
+    }
+
+    private void setDefaultOffset(EditBox box) {
+        box.setValue("0");
+    }
+
+    private void stepPositiveSize(EditBox box, float delta) {
+        float value = box.getValue().isBlank() ? 1.0f : parseFloat(box.getValue(), 1.0f);
+        value = Math.max(0.5f, value + delta);
+        box.setValue(trim(value));
+    }
+
+    private void stepNumber(EditBox box, float delta) {
+        float value = parseFloat(box.getValue(), 0.0f) + delta;
+        box.setValue(trim(value));
+    }
+
+    private void setRotation(String meta) {
+        this.rotationMeta = meta;
+        updateOutput();
+    }
+
+    private void togglePreview() {
+        CurrentMode.INSTANCE.toggleState(CurrentMode.State.PREVIEW);
+        if (CurrentMode.INSTANCE.isState(CurrentMode.State.PREVIEW)) {
+            CurrentMode.INSTANCE.setMode(CurrentMode.Mode.SETPREVIEW);
+            onClose();
+        } else if (CurrentMode.INSTANCE.isMode(CurrentMode.Mode.SETPREVIEW)) {
+            CurrentMode.INSTANCE.clearMode();
+        }
+    }
+
+    private void pasteUrl() {
+        this.urlBox.setValue(Minecraft.getInstance().keyboardHandler.getClipboard());
+        updateOutput();
+    }
+
+    private void place() {
+        updateOutput();
+        EntryId entry = currentEntry();
+        if (!entry.isValid() || !entry.isPlaceable()) {
+            CurrentMode.INSTANCE.clearMode();
+            CurrentMode.INSTANCE.setEntryId(EntryId.BLANK);
+            CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, false);
+            updateNotice(entry);
+            return;
+        }
+        CurrentMode.INSTANCE.setEntryId(entry);
+        CurrentMode.INSTANCE.setMode(CurrentMode.Mode.PLACE);
+        CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, true);
+        onClose();
+    }
+
+    private EntryId currentEntry() {
+        String output = composeOutput();
+        return output.isEmpty() ? EntryId.BLANK : EntryId.from(output);
     }
 
     private void updateOutput() {
-        if (outputBox == null || urlBox == null) {
-            return;
+        EntryId entry = currentEntry();
+        CurrentMode.INSTANCE.setEntryId(entry);
+        updateNotice(entry);
+    }
+
+    private String composeOutput() {
+        if (this.urlBox == null) {
+            return "";
         }
-        String url = urlBox.getValue().trim();
+        String url = this.urlBox.getValue().trim();
         if (url.isEmpty()) {
-            outputBox.setValue("");
-            CurrentMode.INSTANCE.setEntryId(EntryId.BLANK);
-            updateNotice(EntryId.BLANK);
-            return;
+            return "";
         }
-        String meta = metaBox == null ? "" : metaBox.getValue().trim();
-        String width = widthBox == null ? "" : widthBox.getValue().trim();
-        String height = heightBox == null ? "" : heightBox.getValue().trim();
         StringBuilder metaBuilder = new StringBuilder();
+        String width = this.widthBox == null ? "" : this.widthBox.getValue().trim();
+        String height = this.heightBox == null ? "" : this.heightBox.getValue().trim();
         if (!width.isEmpty()) {
             metaBuilder.append(width);
         }
         if (!height.isEmpty()) {
             metaBuilder.append('x').append(height);
         }
-        appendOffset(metaBuilder, "R", "L", offsetXBox);
-        appendOffset(metaBuilder, "U", "D", offsetYBox);
-        appendOffset(metaBuilder, "F", "B", offsetZBox);
-        if (rotationBox != null) {
-            metaBuilder.append(rotationBox.getValue().trim());
-        }
-        metaBuilder.append(meta);
-        String encodedUrl = ContentId.from(url).id();
-        String output = "#" + encodedUrl + "{" + metaBuilder + "}";
-        outputBox.setValue(output);
-        EntryId entry = EntryId.from(output);
-        CurrentMode.INSTANCE.setEntryId(entry);
-        updateNotice(entry);
+        appendOffset(metaBuilder, "R", "L", this.offsetXBox);
+        appendOffset(metaBuilder, "U", "D", this.offsetYBox);
+        appendOffset(metaBuilder, "F", "B", this.offsetZBox);
+        metaBuilder.append(this.rotationMeta);
+        return "#" + ContentId.from(url).id() + "{" + metaBuilder + "}";
     }
 
     private void updateNotice(EntryId entry) {
@@ -172,17 +232,12 @@ public final class SignPictureScreen extends Screen {
             notice = Component.translatable("signpic.gui.notice.too_long", entry.raw().length());
             noticeColor = 0xffaa00;
         } else {
-            notice = Component.empty();
-            noticeColor = 0xffffff;
+            notice = Component.literal(composeOutput());
+            noticeColor = 0xa0a0a0;
         }
         if (placeButton != null) {
             placeButton.active = entry.isValid() && entry.isPlaceable();
         }
-    }
-
-    private void copyOutput() {
-        updateOutput();
-        Minecraft.getInstance().keyboardHandler.setClipboard(outputBox.getValue());
     }
 
     private void openUrl() {
@@ -216,6 +271,14 @@ public final class SignPictureScreen extends Screen {
         }
     }
 
+    private static float parseFloat(String raw, float fallback) {
+        try {
+            return Float.parseFloat(raw);
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
     private static String trim(float value) {
         if (value == (long) value) {
             return Long.toString((long) value);
@@ -224,14 +287,47 @@ public final class SignPictureScreen extends Screen {
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.fill(0, 0, this.width, this.height, 0x66000000);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        drawOldMainLayout(graphics);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(this.font, this.title, this.width / 2, 18, 0xffffff);
-        if (CurrentMode.INSTANCE.isMode()) {
-            graphics.text(this.font, Component.translatable(CurrentMode.INSTANCE.mode().messageKey), 8, 8, 0xffffff, true);
+    }
+
+    private void drawOldMainLayout(GuiGraphicsExtractor graphics) {
+        int leftWidth = Math.max(245, Math.min(500, this.width * 27 / 100));
+        int rightWidth = Math.max(142, Math.min(300, this.width * 16 / 100));
+        int previewX = leftWidth + 20;
+        int previewY = 20;
+        int previewW = Math.max(120, this.width - previewX - rightWidth - 22);
+        int previewH = Math.max(120, this.height - 72);
+
+        graphics.centeredText(this.font, Component.literal("Size"), leftWidth / 2, 18, 0xffffff);
+        graphics.text(this.font, "W", 32, 53, 0xffffff, true);
+        graphics.text(this.font, "H", 38, 88, 0xffffff, true);
+        graphics.centeredText(this.font, Component.literal("Offset"), leftWidth / 2, 126, 0xffffff);
+        graphics.text(this.font, "X", 38, 158, 0xffffff, true);
+        graphics.text(this.font, "Y", 38, 193, 0xffffff, true);
+        graphics.text(this.font, "Z", 38, 228, 0xffffff, true);
+        graphics.centeredText(this.font, Component.literal("Rotation"), leftWidth / 2, 264, 0xffffff);
+
+        graphics.fill(previewX, previewY, previewX + previewW, previewY + previewH, 0xffcfcfcf);
+        graphics.outline(previewX, previewY, previewW, previewH, 0xff000000);
+        graphics.outline(previewX + 1, previewY + 1, previewW - 2, previewH - 2, 0xff000000);
+
+        int logoSize = Math.min(Math.min(previewW - 42, previewH - 42), 400);
+        int logoX = previewX + (previewW - logoSize) / 2;
+        int logoY = previewY + (previewH - logoSize) / 2;
+        if (logoSize > 16) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, logoX, logoY, 0.0f, 0.0f, logoSize, logoSize, 400, 400);
         }
+
         if (!notice.getString().isEmpty()) {
-            graphics.centeredText(this.font, notice, this.width / 2, this.height - 32, noticeColor);
+            int noticeY = Math.max(previewY + previewH - 22, this.height - 53);
+            graphics.centeredText(this.font, notice, previewX + previewW / 2, noticeY, noticeColor);
         }
     }
 }
