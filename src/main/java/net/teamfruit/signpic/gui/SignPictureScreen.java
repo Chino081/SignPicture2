@@ -23,6 +23,9 @@ public final class SignPictureScreen extends Screen {
     private EditBox rotationBox;
     private EditBox metaBox;
     private EditBox outputBox;
+    private Button placeButton;
+    private Component notice = Component.empty();
+    private int noticeColor = 0xffffff;
     private final String initialUrl;
 
     public SignPictureScreen(String initialUrl) {
@@ -44,8 +47,6 @@ public final class SignPictureScreen extends Screen {
         this.urlBox.setValue(initialUrl);
         this.widthBox = inputBox(x, y + 32, (fieldWidth - 8) / 2, "signpic.gui.width");
         this.heightBox = inputBox(x + (fieldWidth + 8) / 2, y + 32, (fieldWidth - 8) / 2, "signpic.gui.height");
-        this.widthBox.setValue("1");
-        this.heightBox.setValue("1");
         int thirds = (fieldWidth - 16) / 3;
         this.offsetXBox = inputBox(x, y + 64, thirds, "signpic.gui.offset_x");
         this.offsetYBox = inputBox(x + thirds + 8, y + 64, thirds, "signpic.gui.offset_y");
@@ -86,15 +87,22 @@ public final class SignPictureScreen extends Screen {
                     onClose();
                 }).bounds(buttonX, y + 72, 112, 20)
                 .build());
-        this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.editor.place"), button -> {
+        this.placeButton = Button.builder(Component.translatable("signpic.gui.editor.place"), button -> {
                     updateOutput();
                     EntryId entry = EntryId.from(outputBox.getValue());
+                    if (!entry.isValid() || !entry.isPlaceable()) {
+                        CurrentMode.INSTANCE.clearMode();
+                        CurrentMode.INSTANCE.setEntryId(EntryId.BLANK);
+                        CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, false);
+                        updateNotice(entry);
+                        return;
+                    }
                     CurrentMode.INSTANCE.setEntryId(entry);
                     CurrentMode.INSTANCE.setMode(CurrentMode.Mode.PLACE);
                     CurrentMode.INSTANCE.setState(CurrentMode.State.PREVIEW, true);
                     onClose();
-                }).bounds(buttonX, y + 96, 112, 20)
-                .build());
+                }).bounds(buttonX, y + 96, 112, 20).build();
+        this.addRenderableWidget(this.placeButton);
         this.addRenderableWidget(Button.builder(Component.translatable("signpic.gui.copy"), button -> copyOutput())
                 .bounds(buttonX, y + 128, 112, 20)
                 .build());
@@ -124,6 +132,13 @@ public final class SignPictureScreen extends Screen {
         if (outputBox == null || urlBox == null) {
             return;
         }
+        String url = urlBox.getValue().trim();
+        if (url.isEmpty()) {
+            outputBox.setValue("");
+            CurrentMode.INSTANCE.setEntryId(EntryId.BLANK);
+            updateNotice(EntryId.BLANK);
+            return;
+        }
         String meta = metaBox == null ? "" : metaBox.getValue().trim();
         String width = widthBox == null ? "" : widthBox.getValue().trim();
         String height = heightBox == null ? "" : heightBox.getValue().trim();
@@ -141,10 +156,28 @@ public final class SignPictureScreen extends Screen {
             metaBuilder.append(rotationBox.getValue().trim());
         }
         metaBuilder.append(meta);
-        String encodedUrl = ContentId.from(urlBox.getValue()).id();
+        String encodedUrl = ContentId.from(url).id();
         String output = "#" + encodedUrl + "{" + metaBuilder + "}";
         outputBox.setValue(output);
-        CurrentMode.INSTANCE.setEntryId(EntryId.from(output));
+        EntryId entry = EntryId.from(output);
+        CurrentMode.INSTANCE.setEntryId(entry);
+        updateNotice(entry);
+    }
+
+    private void updateNotice(EntryId entry) {
+        if (!entry.isValid()) {
+            notice = Component.translatable("signpic.gui.notice.empty_url");
+            noticeColor = 0xff5555;
+        } else if (!entry.isPlaceable()) {
+            notice = Component.translatable("signpic.gui.notice.too_long", entry.raw().length());
+            noticeColor = 0xffaa00;
+        } else {
+            notice = Component.empty();
+            noticeColor = 0xffffff;
+        }
+        if (placeButton != null) {
+            placeButton.active = entry.isValid() && entry.isPlaceable();
+        }
     }
 
     private void copyOutput() {
@@ -196,6 +229,9 @@ public final class SignPictureScreen extends Screen {
         graphics.centeredText(this.font, this.title, this.width / 2, 18, 0xffffff);
         if (CurrentMode.INSTANCE.isMode()) {
             graphics.text(this.font, Component.translatable(CurrentMode.INSTANCE.mode().messageKey), 8, 8, 0xffffff, true);
+        }
+        if (!notice.getString().isEmpty()) {
+            graphics.centeredText(this.font, notice, this.width / 2, this.height - 32, noticeColor);
         }
     }
 }

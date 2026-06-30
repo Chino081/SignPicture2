@@ -38,6 +38,9 @@ public abstract class AbstractSignEditScreenMixin {
         }
         EntryId entry = mode.handSign().isValid() ? mode.handSign() : mode.entryId();
         if (!entry.isValid() || !entry.isPlaceable()) {
+            mode.clearMode();
+            mode.setState(CurrentMode.State.PREVIEW, false);
+            mode.setState(CurrentMode.State.SEE, false);
             return;
         }
         String raw = entry.raw();

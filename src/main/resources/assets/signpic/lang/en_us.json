@@ -6,6 +6,8 @@
   "signpic.gui.height": "Height",
   "signpic.gui.meta": "Extra metadata",
   "signpic.gui.output": "Sign text",
+  "signpic.gui.notice.empty_url": "Enter an image URL.",
+  "signpic.gui.notice.too_long": "Sign text is %s/60 characters. Shorten the URL or clear metadata.",
   "signpic.gui.generate": "Generate",
   "signpic.gui.copy": "Copy",
   "signpic.gui.offset_x": "Offset X",

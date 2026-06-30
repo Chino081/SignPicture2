@@ -8,8 +8,8 @@ public final class CurrentMode {
     public static final CurrentMode INSTANCE = new CurrentMode();
 
     private boolean shortening;
-    private EntryId handSign = EntryId.from("#{}");
-    private EntryId entryId = EntryId.from("#{}");
+    private EntryId handSign = EntryId.BLANK;
+    private EntryId entryId = EntryId.BLANK;
     private Mode mode = Mode.NONE;
     private final EnumSet<State> states = EnumSet.noneOf(State.class);
 

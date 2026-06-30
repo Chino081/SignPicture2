@@ -38,7 +38,8 @@ public final class EntryId {
 
     public boolean isValid() {
         if (valid == null) {
-            valid = hasContentId() && metaSource() != null;
+            String content = contentSource();
+            valid = content != null && !content.isBlank() && !all(content, '!') && !all(content, '$') && metaSource() != null;
         }
         return valid;
     }
@@ -79,7 +80,7 @@ public final class EntryId {
     }
 
     private boolean hasContentId() {
-        return !raw.isEmpty() && !all(raw, '!') && !all(raw, '$');
+        return !raw.isBlank() && !all(raw, '!') && !all(raw, '$');
     }
 
     private static boolean all(String value, char ch) {
@@ -107,14 +108,18 @@ public final class EntryId {
             return raw.substring(0, raw.lastIndexOf('['));
         }
         if (hasPrefix() && raw.contains("{")) {
-            return raw.substring(raw.indexOf('#') + 1, raw.lastIndexOf('{'));
+            int start = raw.indexOf('#') + 1;
+            int end = raw.lastIndexOf('{');
+            return end > start ? raw.substring(start, end).trim() : null;
         }
-        return raw;
+        return raw.trim();
     }
 
     private String metaSource() {
         if (raw.endsWith("}") && raw.contains("{") && hasPrefix()) {
-            return raw.substring(raw.lastIndexOf('{') + 1, raw.length() - 1);
+            int start = raw.lastIndexOf('{') + 1;
+            int end = raw.length() - 1;
+            return end >= start ? raw.substring(start, end) : null;
         }
         if (raw.endsWith("]") && raw.contains("[")) {
             String id = raw.substring(0, raw.lastIndexOf('['));
