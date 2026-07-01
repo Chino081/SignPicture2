@@ -11,6 +11,7 @@
     "AbstractSignRendererMixin",
     "ItemMixin",
     "ModelBlockRendererMixin",
+    "SectionCompilerMixin",
     "ScreenMixin"
   ]
 }

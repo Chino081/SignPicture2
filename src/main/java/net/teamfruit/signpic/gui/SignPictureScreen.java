@@ -18,6 +18,7 @@ import net.teamfruit.signpic.mode.CurrentMode;
 
 import java.awt.Desktop;
 import java.net.URI;
+import java.util.function.BooleanSupplier;
 
 public final class SignPictureScreen extends Screen {
     private static final Identifier LOGO = Identifier.fromNamespaceAndPath(SignPictureClient.MOD_ID, "textures/logo.png");
@@ -82,16 +83,16 @@ public final class SignPictureScreen extends Screen {
         this.addRenderableWidget(this.urlBox);
         this.loadingInitialValues = false;
 
-        addRightButton(this.layout.rightX(), this.layout.rightY(0), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.see"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE));
-        addRightButton(this.layout.rightX(), this.layout.rightY(1), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.preview"), button -> togglePreview());
+        addToggleButton(this.layout.rightX(), this.layout.rightY(0), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.see"), () -> CurrentMode.INSTANCE.isState(CurrentMode.State.SEE), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE));
+        addToggleButton(this.layout.rightX(), this.layout.rightY(1), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.preview"), () -> CurrentMode.INSTANCE.isState(CurrentMode.State.PREVIEW), button -> togglePreview());
         addRightButton(this.layout.rightX(), this.layout.rightY(2), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.upload"), button -> {
             notice = Component.translatable("signpic.gui.notice.upload_unavailable");
             noticeColor = 0xffffaa00;
         });
         addRightButton(this.layout.rightX(), this.layout.rightY(3), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.openurl"), button -> openUrl());
         addRightButton(this.layout.rightX(), this.layout.rightY(4), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.paste"), button -> pasteUrl());
-        addRightButton(this.layout.rightX(), this.layout.rightY(5), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.continue"), button -> toggleContinue());
-        addRightButton(this.layout.rightX(), this.layout.rightY(6), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.option"), button -> openOption());
+        addToggleButton(this.layout.rightX(), this.layout.rightY(5), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.continue"), () -> CurrentMode.INSTANCE.isState(CurrentMode.State.CONTINUE), button -> toggleContinue());
+        addToggleButton(this.layout.rightX(), this.layout.rightY(6), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.option"), () -> CurrentMode.INSTANCE.isMode(CurrentMode.Mode.OPTION), button -> openOption());
         this.placeButton = addRightButton(this.layout.rightX(), this.layout.rightY(7), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.place"), button -> place());
 
         updateOutput();
@@ -143,6 +144,13 @@ public final class SignPictureScreen extends Screen {
 
     private Button addRightButton(int x, int y, int width, int height, Component text, Button.OnPress press) {
         Button button = Button.builder(text, press).bounds(x, y, width, height).build();
+        this.addRenderableWidget(button);
+        return button;
+    }
+
+    private Button addToggleButton(int x, int y, int width, int height, Component text, BooleanSupplier selected, Button.OnPress press) {
+        Button button = Button.builder(text, press).bounds(x, y, width, height).build();
+        button.setOverrideRenderHighlightedSprite(() -> selected.getAsBoolean() || button.isHoveredOrFocused());
         this.addRenderableWidget(button);
         return button;
     }
