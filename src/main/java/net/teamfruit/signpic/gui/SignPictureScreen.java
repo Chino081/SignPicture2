@@ -73,7 +73,7 @@ public final class SignPictureScreen extends Screen {
         this.offsetZBox.setValue(initialValues.offsetZ());
         this.rotationMeta = initialValues.rotationMeta();
 
-        this.urlBox = new EditBox(this.font, this.layout.margin(), this.layout.urlY(), this.layout.urlWidth(), 20, Component.translatable("signpic.gui.url"));
+        this.urlBox = new EditBox(this.font, this.layout.margin(), this.layout.urlY(), this.layout.urlWidth(), this.layout.rowHeight(), Component.translatable("signpic.gui.url"));
         this.urlBox.setMaxLength(2048);
         this.urlBox.setHint(Component.translatable("signpic.gui.placeholder.url"));
         this.urlBox.setResponder(value -> updateOutput());
@@ -101,13 +101,13 @@ public final class SignPictureScreen extends Screen {
     }
 
     private void addLeftControls(EditorLayout layout) {
-        int fieldX = layout.controlX() + layout.step() + 4;
+        int fieldX = layout.controlX() + layout.step();
 
-        this.widthBox = inputBox(fieldX, layout.sizeWidthY(), layout.fieldWidth(), "signpic.gui.size.aspect");
-        this.heightBox = inputBox(fieldX, layout.sizeHeightY(), layout.fieldWidth(), "signpic.gui.size.aspect");
-        this.offsetXBox = inputBox(fieldX, layout.offsetXRowY(), layout.fieldWidth(), "signpic.gui.offset_x");
-        this.offsetYBox = inputBox(fieldX, layout.offsetYRowY(), layout.fieldWidth(), "signpic.gui.offset_y");
-        this.offsetZBox = inputBox(fieldX, layout.offsetZRowY(), layout.fieldWidth(), "signpic.gui.offset_z");
+        this.widthBox = inputBox(fieldX, layout.sizeWidthY(), layout.fieldWidth(), layout.rowHeight(), "signpic.gui.size.aspect");
+        this.heightBox = inputBox(fieldX, layout.sizeHeightY(), layout.fieldWidth(), layout.rowHeight(), "signpic.gui.size.aspect");
+        this.offsetXBox = inputBox(fieldX, layout.offsetXRowY(), layout.fieldWidth(), layout.rowHeight(), "signpic.gui.offset_x");
+        this.offsetYBox = inputBox(fieldX, layout.offsetYRowY(), layout.fieldWidth(), layout.rowHeight(), "signpic.gui.offset_y");
+        this.offsetZBox = inputBox(fieldX, layout.offsetZRowY(), layout.fieldWidth(), layout.rowHeight(), "signpic.gui.offset_z");
 
         setDefaultOffset(this.offsetXBox);
         setDefaultOffset(this.offsetYBox);
@@ -119,25 +119,25 @@ public final class SignPictureScreen extends Screen {
         this.addRenderableWidget(this.offsetYBox);
         this.addRenderableWidget(this.offsetZBox);
 
-        int rightStepX = fieldX + layout.fieldWidth() + 4;
+        int rightStepX = fieldX + layout.fieldWidth();
         smallButton("-", layout.controlX(), layout.sizeWidthY(), layout.step(), layout.rowHeight(), () -> stepPositiveSize(this.widthBox, -0.5f));
         smallButton("+", rightStepX, layout.sizeWidthY(), layout.step(), layout.rowHeight(), () -> stepPositiveSize(this.widthBox, 0.5f));
         smallButton("-", layout.controlX(), layout.sizeHeightY(), layout.step(), layout.rowHeight(), () -> stepPositiveSize(this.heightBox, -0.5f));
         smallButton("+", rightStepX, layout.sizeHeightY(), layout.step(), layout.rowHeight(), () -> stepPositiveSize(this.heightBox, 0.5f));
 
-        smallButton("<-", layout.controlX(), layout.offsetXRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetXBox, -0.5f));
-        smallButton("->", rightStepX, layout.offsetXRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetXBox, 0.5f));
-        smallButton("v", layout.controlX(), layout.offsetYRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetYBox, -0.5f));
-        smallButton("^", rightStepX, layout.offsetYRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetYBox, 0.5f));
-        smallButton("/", layout.controlX(), layout.offsetZRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetZBox, -0.5f));
-        smallButton("\\", rightStepX, layout.offsetZRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetZBox, 0.5f));
+        smallButton("⇦", layout.controlX(), layout.offsetXRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetXBox, -0.5f));
+        smallButton("⇨", rightStepX, layout.offsetXRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetXBox, 0.5f));
+        smallButton("⇩", layout.controlX(), layout.offsetYRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetYBox, -0.5f));
+        smallButton("⇧", rightStepX, layout.offsetYRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetYBox, 0.5f));
+        smallButton("↗", layout.controlX(), layout.offsetZRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetZBox, -0.5f));
+        smallButton("↙", rightStepX, layout.offsetZRowY(), layout.step(), layout.rowHeight(), () -> stepNumber(this.offsetZBox, 0.5f));
 
         smallButton("+", layout.rotationX(), layout.rotationY(), layout.rotationButtonWidth(), layout.rowHeight(), () -> setRotation("Z1"));
-        smallButton("-", layout.rotationX() + layout.rotationButtonWidth() + 8, layout.rotationY(), layout.rotationButtonWidth(), layout.rowHeight(), () -> setRotation(""));
+        smallButton("-", layout.rotationX() + layout.rotationButtonWidth(), layout.rotationY(), layout.rotationButtonWidth(), layout.rowHeight(), () -> setRotation(""));
     }
 
-    private EditBox inputBox(int x, int y, int width, String hint) {
-        EditBox box = new EditBox(this.font, x, y, width, 24, Component.translatable(hint));
+    private EditBox inputBox(int x, int y, int width, int height, String hint) {
+        EditBox box = new EditBox(this.font, x, y, width, height, Component.translatable(hint));
         box.setMaxLength(2048);
         box.setHint(Component.translatable(hint));
         box.setResponder(value -> updateOutput());
@@ -344,12 +344,12 @@ public final class SignPictureScreen extends Screen {
         EditorLayout layout = currentLayout();
         int labelColor = 0xffffffff;
         graphics.centeredText(this.font, Component.literal("Size"), layout.leftWidth() / 2, layout.sizeTitleY(), labelColor);
-        graphics.text(this.font, "W", layout.labelX(), layout.sizeWidthY() + 6, labelColor, true);
-        graphics.text(this.font, "H", layout.labelX(), layout.sizeHeightY() + 6, labelColor, true);
+        graphics.text(this.font, "W", layout.labelX(), layout.sizeWidthY() + 3, labelColor, true);
+        graphics.text(this.font, "H", layout.labelX(), layout.sizeHeightY() + 3, labelColor, true);
         graphics.centeredText(this.font, Component.literal("Offset"), layout.leftWidth() / 2, layout.offsetTitleY(), labelColor);
-        graphics.text(this.font, "X", layout.labelX(), layout.offsetXRowY() + 6, labelColor, true);
-        graphics.text(this.font, "Y", layout.labelX(), layout.offsetYRowY() + 6, labelColor, true);
-        graphics.text(this.font, "Z", layout.labelX(), layout.offsetZRowY() + 6, labelColor, true);
+        graphics.text(this.font, "X", layout.labelX(), layout.offsetXRowY() + 3, labelColor, true);
+        graphics.text(this.font, "Y", layout.labelX(), layout.offsetYRowY() + 3, labelColor, true);
+        graphics.text(this.font, "Z", layout.labelX(), layout.offsetZRowY() + 3, labelColor, true);
         graphics.centeredText(this.font, Component.literal("Rotation"), layout.leftWidth() / 2, layout.rotationTitleY(), labelColor);
     }
 
@@ -418,47 +418,44 @@ public final class SignPictureScreen extends Screen {
     }
 
     private EditorLayout createLayout() {
-        boolean compact = this.width < 700 || this.height < 360;
-        int margin = compact ? 8 : 20;
-        int gap = compact ? 8 : 20;
-        int buttonHeight = 20;
-        int rowHeight = compact ? 20 : 26;
-        int step = compact ? 24 : 26;
-        int rightWidth = compact
-                ? Math.max(104, Math.min(142, this.width * 28 / 100))
-                : Math.max(142, Math.min(300, this.width * 16 / 100));
-        int previewMin = compact ? 72 : 120;
-        int desiredLeftWidth = compact
-                ? Math.max(154, Math.min(220, this.width * 40 / 100))
-                : Math.max(245, Math.min(500, this.width * 27 / 100));
-        int maxLeftWidth = Math.max(132, this.width - margin - rightWidth - previewMin - gap * 2);
-        int leftWidth = Math.min(desiredLeftWidth, maxLeftWidth);
-        int previewX = leftWidth + gap;
-        int previewY = compact ? 8 : 20;
-        int urlY = Math.max(previewY + 96, compact ? this.height - 24 : this.height - 31);
-        int previewW = Math.max(previewMin, this.width - previewX - rightWidth - margin - gap);
-        int previewH = Math.max(80, urlY - previewY - 8);
-        int rightX = this.width - rightWidth - margin;
-        int rightButtonWidth = rightWidth;
-        int controlX = margin + (compact ? 34 : 60);
-        int labelX = margin + (compact ? 5 : 16);
-        int fieldWidth = Math.max(48, leftWidth - controlX - step * 2 - 8);
-        int sizeTitleY = compact ? 6 : 18;
-        int sizeWidthY = compact ? 28 : 47;
-        int sizeHeightY = compact ? 56 : 82;
-        int offsetTitleY = compact ? 85 : 126;
-        int offsetXRowY = compact ? 106 : 153;
-        int offsetYRowY = compact ? 134 : 188;
-        int offsetZRowY = compact ? 162 : 223;
-        int rotationTitleY = compact ? 194 : 264;
-        int rotationY = compact ? 212 : 273;
-        int rotationButtonWidth = compact ? 42 : 54;
-        int rotationX = Math.max(controlX + step + 4 + fieldWidth + 4 + step - rotationButtonWidth * 2 - 8, margin + (compact ? 84 : 190));
-        int rightTop = compact ? 10 : 22;
-        int rightGap = compact ? Math.max(4, Math.min(20, (urlY - rightTop - buttonHeight * 8) / 7)) : 20;
+        int margin = 5;
+        int gap = 5;
+        int rowHeight = 15;
+        int buttonHeight = 15;
+        int step = 15;
+        int rightWidth = Math.max(60, Math.min(80, this.width / 4));
+        int maxControlWidth = Math.max(90, this.width - rightWidth - 85);
+        int controlWidth = Math.min(120, maxControlWidth);
+        int leftWidth = margin + controlWidth;
+        int rightX = this.width - rightWidth + margin;
+        int rightButtonWidth = Math.max(50, rightWidth - margin * 2);
+        int controlX = margin + step;
+        int labelX = margin;
+        int fieldWidth = Math.max(45, controlWidth - step * 3);
+        int previewX = margin + controlWidth + gap;
+        int previewY = margin;
+        int urlY = Math.max(margin, this.height - rowHeight - margin);
+        int previewW = Math.max(48, this.width - rightWidth - margin - previewX);
+        int previewH = Math.max(48, urlY - previewY - margin);
+        int urlWidth = Math.max(48, this.width - rightWidth - margin * 2);
+        int sizeTitleY = margin;
+        int sizeWidthY = margin + rowHeight;
+        int sizeHeightY = margin + rowHeight * 2;
+        int offsetTitleY = margin + rowHeight * 3 + 5;
+        int offsetXRowY = offsetTitleY + rowHeight;
+        int offsetYRowY = offsetXRowY + rowHeight;
+        int offsetZRowY = offsetYRowY + rowHeight;
+        int rotationTitleY = margin + rowHeight * 8 - 5;
+        int rotationY = rotationTitleY;
+        int rotationButtonWidth = step;
+        int rotationX = margin + controlWidth - rotationButtonWidth * 2;
+        int rightTop = margin;
+        int rightGap = 5;
+        int rightBottomStart = Math.max(rightTop + (buttonHeight + rightGap) * 5 + gap,
+                this.height - buttonHeight * 3 - rightGap * 2 - margin);
         return new EditorLayout(margin, gap, leftWidth, rightWidth, rightX, rightButtonWidth, buttonHeight,
                 controlX, labelX, fieldWidth, step, rowHeight, previewX, previewY, previewW, previewH,
-                urlY, this.width - margin * 2, rightTop, rightGap, sizeTitleY, sizeWidthY, sizeHeightY,
+                urlY, urlWidth, rightTop, rightGap, rightBottomStart, sizeTitleY, sizeWidthY, sizeHeightY,
                 offsetTitleY, offsetXRowY, offsetYRowY, offsetZRowY, rotationTitleY, rotationX, rotationY,
                 rotationButtonWidth);
     }
@@ -484,6 +481,7 @@ public final class SignPictureScreen extends Screen {
             int urlWidth,
             int rightTop,
             int rightGap,
+            int rightBottomStart,
             int sizeTitleY,
             int sizeWidthY,
             int sizeHeightY,
@@ -497,6 +495,9 @@ public final class SignPictureScreen extends Screen {
             int rotationButtonWidth
     ) {
         private int rightY(int index) {
+            if (index >= 5) {
+                return this.rightBottomStart + (index - 5) * (this.buttonHeight + this.rightGap);
+            }
             return this.rightTop + index * (this.buttonHeight + this.rightGap);
         }
     }
