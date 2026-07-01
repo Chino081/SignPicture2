@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "net.teamfruit.signpic.mixin",
+  "plugin": "net.teamfruit.signpic.mixin.SignPictureMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 1
@@ -9,8 +10,12 @@
   "client": [
     "AbstractSignEditScreenMixin",
     "AbstractSignRendererMixin",
+    "IndigoAltModelBlockRendererMixin",
     "ItemMixin",
     "ModelBlockRendererMixin",
-    "ScreenMixin"
+    "ScreenMixin",
+    "SignBlockEntityMixin",
+    "SodiumBlockRenderContextAccessor",
+    "SodiumBlockRendererMixin"
   ]
 }

@@ -120,7 +120,7 @@ public final class SignPictureWorldRenderer {
         Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         stack.translate(pos.getX() + 0.5 - camera.x, pos.getY() + 0.5 - camera.y, pos.getZ() + 0.5 - camera.z);
         transform.apply(stack);
-        stack.translate(meta.offsetX + meta.centerX, meta.offsetY + meta.centerY, 0.03125f + meta.offsetZ + meta.centerZ);
+        stack.translate(meta.offsetX + meta.centerX, -(meta.offsetY + meta.centerY), 0.03125f + meta.offsetZ + meta.centerZ);
         stack.mulPose(meta.rotation());
         float halfWidth = size.width() * 0.5f;
         float halfHeight = size.height() * 0.5f;
@@ -128,7 +128,8 @@ public final class SignPictureWorldRenderer {
         float v1 = meta.v;
         float u2 = meta.u + meta.textureWidth / Math.max(0.0001f, meta.splitWidth);
         float v2 = meta.v + meta.textureHeight / Math.max(0.0001f, meta.splitHeight);
-        int alpha = Math.max(0, Math.min(255, Math.round(meta.opacity * opacityMultiplier * 255.0f)));
+        float seeMultiplier = CurrentMode.INSTANCE.isState(CurrentMode.State.SEE) ? (float) SignPictureConfig.renderSeeOpacity() : 1.0f;
+        int alpha = Math.max(0, Math.min(255, Math.round(meta.opacity * opacityMultiplier * seeMultiplier * 255.0f)));
         SubmitNodeCollector collector = context.submitNodeCollector();
         collector.submitCustomGeometry(stack, RenderTypes.entityTranslucent(texture), (pose, vertices) -> quad(pose, vertices, halfWidth, halfHeight, u1, v1, u2, v2, alpha));
         if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {

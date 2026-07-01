@@ -15,21 +15,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractSignRenderer.class)
 public abstract class AbstractSignRendererMixin {
     @Inject(method = "submit(Lnet/minecraft/client/renderer/blockentity/state/SignRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"), cancellable = true)
-    private void signpic$hideRawSignPictureText(SignRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, CallbackInfo ci) {
+    private void signpic$hidePictureSignText(SignRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, CallbackInfo ci) {
+        if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+            return;
+        }
         boolean frontPicture = state.frontText != null && EntryId.fromSignText(state.frontText).isValid();
         boolean backPicture = state.backText != null && EntryId.fromSignText(state.backText).isValid();
-        if (!frontPicture && !backPicture) {
-            return;
-        }
-        if (!CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+        if (frontPicture || backPicture) {
             ci.cancel();
-            return;
-        }
-        if (frontPicture) {
-            state.frontText = null;
-        }
-        if (backPicture) {
-            state.backText = null;
         }
     }
 }
