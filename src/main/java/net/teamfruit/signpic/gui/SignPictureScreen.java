@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.teamfruit.signpic.SignPictureClient;
 import net.teamfruit.signpic.attr.SignPictureMeta;
+import net.teamfruit.signpic.client.SignPictureInteractions;
 import net.teamfruit.signpic.entry.ContentId;
 import net.teamfruit.signpic.entry.EntryId;
 import net.teamfruit.signpic.image.SignPictureImage;
@@ -89,12 +90,8 @@ public final class SignPictureScreen extends Screen {
         });
         addRightButton(this.layout.rightX(), this.layout.rightY(3), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.openurl"), button -> openUrl());
         addRightButton(this.layout.rightX(), this.layout.rightY(4), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.paste"), button -> pasteUrl());
-        addRightButton(this.layout.rightX(), this.layout.rightY(5), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.continue"), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.CONTINUE));
-        addRightButton(this.layout.rightX(), this.layout.rightY(6), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.option"), button -> {
-            CurrentMode.INSTANCE.setMode(CurrentMode.Mode.OPTION);
-            CurrentMode.INSTANCE.setState(CurrentMode.State.SEE, true);
-            onClose();
-        });
+        addRightButton(this.layout.rightX(), this.layout.rightY(5), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.continue"), button -> toggleContinue());
+        addRightButton(this.layout.rightX(), this.layout.rightY(6), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.option"), button -> openOption());
         this.placeButton = addRightButton(this.layout.rightX(), this.layout.rightY(7), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.place"), button -> place());
 
         updateOutput();
@@ -172,6 +169,32 @@ public final class SignPictureScreen extends Screen {
     private void setRotation(String meta) {
         this.rotationMeta = meta;
         updateOutput();
+    }
+
+    private void openOption() {
+        Minecraft minecraft = Minecraft.getInstance();
+        EntryId target = SignPictureInteractions.currentSignPictureTarget(minecraft);
+        CurrentMode.INSTANCE.setState(CurrentMode.State.SEE, false);
+        if (target.isValid()) {
+            minecraft.setScreenAndShow(new SignPictureOptionScreen(target));
+            return;
+        }
+        CurrentMode.INSTANCE.setMode(CurrentMode.Mode.OPTION);
+        if (minecraft.player != null) {
+            minecraft.player.sendOverlayMessage(Component.translatable(CurrentMode.Mode.OPTION.messageKey));
+        }
+        onClose();
+    }
+
+    private void toggleContinue() {
+        CurrentMode.INSTANCE.toggleState(CurrentMode.State.CONTINUE);
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null) {
+            String key = CurrentMode.INSTANCE.isState(CurrentMode.State.CONTINUE)
+                    ? "signpic.over.state.continue.on"
+                    : "signpic.over.state.continue.off";
+            minecraft.player.sendOverlayMessage(Component.translatable(key));
+        }
     }
 
     private void togglePreview() {

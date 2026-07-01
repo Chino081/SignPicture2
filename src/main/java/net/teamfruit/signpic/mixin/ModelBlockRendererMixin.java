@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ModelBlockRendererMixin {
     @Inject(method = "tesselateBlock", at = @At("HEAD"), cancellable = true)
     private void signpic$hidePictureSignModel(BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState state, BlockStateModel model, long seed, CallbackInfo ci) {
-        if (!(state.getBlock() instanceof SignBlock) || CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
+        if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
             return;
         }
         if (!(level instanceof BlockGetter blockGetter)) {
