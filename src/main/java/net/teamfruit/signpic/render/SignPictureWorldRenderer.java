@@ -120,7 +120,7 @@ public final class SignPictureWorldRenderer {
         Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         stack.translate(pos.getX() + 0.5 - camera.x, pos.getY() + 0.5 - camera.y, pos.getZ() + 0.5 - camera.z);
         transform.apply(stack);
-        stack.translate(meta.offsetX + meta.centerX, meta.offsetY + meta.centerY, 0.03125f + meta.offsetZ + meta.centerZ);
+        stack.translate(meta.offsetX + meta.centerX, -(meta.offsetY + meta.centerY), 0.03125f + meta.offsetZ + meta.centerZ);
         stack.mulPose(meta.rotation());
         float halfWidth = size.width() * 0.5f;
         float halfHeight = size.height() * 0.5f;
