@@ -4,7 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.teamfruit.signpic.entry.EntryId;
 
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -21,6 +25,30 @@ public final class SignPictureSignRefresher {
         refresh(pos, true);
     }
 
+    public static void refreshVisiblePictureSigns() {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null || minecraft.player == null) {
+            return;
+        }
+        BlockPos center = minecraft.player.blockPosition();
+        int centerChunkX = center.getX() >> 4;
+        int centerChunkZ = center.getZ() >> 4;
+        for (int chunkX = centerChunkX - 4; chunkX <= centerChunkX + 4; chunkX++) {
+            for (int chunkZ = centerChunkZ - 4; chunkZ <= centerChunkZ + 4; chunkZ++) {
+                if (!level.hasChunk(chunkX, chunkZ)) {
+                    continue;
+                }
+                LevelChunk chunk = level.getChunk(chunkX, chunkZ);
+                for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                    if (blockEntity instanceof SignBlockEntity sign && isPictureSign(sign)) {
+                        refresh(sign.getBlockPos());
+                    }
+                }
+            }
+        }
+    }
+
     public static void tick() {
         PENDING_REFRESHES.forEach((key, ticks) -> {
             BlockPos pos = BlockPos.of(key);
@@ -31,6 +59,10 @@ public final class SignPictureSignRefresher {
                 PENDING_REFRESHES.replace(key, ticks, ticks - 1);
             }
         });
+    }
+
+    private static boolean isPictureSign(SignBlockEntity sign) {
+        return EntryId.fromSignText(sign.getFrontText()).isValid() || EntryId.fromSignText(sign.getBackText()).isValid();
     }
 
     private static void refresh(BlockPos pos, boolean scheduleMore) {

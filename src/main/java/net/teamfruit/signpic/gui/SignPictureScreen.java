@@ -15,6 +15,7 @@ import net.teamfruit.signpic.entry.ContentId;
 import net.teamfruit.signpic.entry.EntryId;
 import net.teamfruit.signpic.image.SignPictureImage;
 import net.teamfruit.signpic.mode.CurrentMode;
+import net.teamfruit.signpic.render.SignPictureSignRefresher;
 
 import java.awt.Desktop;
 import java.net.URI;
@@ -83,7 +84,7 @@ public final class SignPictureScreen extends Screen {
         this.addRenderableWidget(this.urlBox);
         this.loadingInitialValues = false;
 
-        addToggleButton(this.layout.rightX(), this.layout.rightY(0), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.see"), () -> CurrentMode.INSTANCE.isState(CurrentMode.State.SEE), button -> CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE));
+        addToggleButton(this.layout.rightX(), this.layout.rightY(0), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.see"), () -> CurrentMode.INSTANCE.isState(CurrentMode.State.SEE), button -> toggleSee());
         addToggleButton(this.layout.rightX(), this.layout.rightY(1), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.preview"), () -> CurrentMode.INSTANCE.isState(CurrentMode.State.PREVIEW), button -> togglePreview());
         addRightButton(this.layout.rightX(), this.layout.rightY(2), this.layout.rightButtonWidth(), this.layout.buttonHeight(), Component.translatable("signpic.gui.editor.upload"), button -> {
             notice = Component.translatable("signpic.gui.notice.upload_unavailable");
@@ -177,6 +178,11 @@ public final class SignPictureScreen extends Screen {
     private void setRotation(String meta) {
         this.rotationMeta = meta;
         updateOutput();
+    }
+
+    private void toggleSee() {
+        CurrentMode.INSTANCE.toggleState(CurrentMode.State.SEE);
+        Minecraft.getInstance().execute(SignPictureSignRefresher::refreshVisiblePictureSigns);
     }
 
     private void openOption() {
