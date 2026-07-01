@@ -9,7 +9,6 @@
   },
   "client": [
     "AbstractSignEditScreenMixin",
-    "AbstractSignRendererMixin",
     "IndigoAltModelBlockRendererMixin",
     "ItemMixin",
     "ModelBlockRendererMixin",
