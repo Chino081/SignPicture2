@@ -81,8 +81,8 @@ public final class SignPictureOptionScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(this.font, this.title, this.width / 2, 18, 0xffffff);
-        graphics.centeredText(this.font, entry.raw(), this.width / 2, 30, 0xa0a0a0);
+        graphics.centeredText(this.font, this.title, this.width / 2, 18, 0xffffffff);
+        graphics.centeredText(this.font, entry.raw(), this.width / 2, 30, 0xffa0a0a0);
     }
 
     @Override

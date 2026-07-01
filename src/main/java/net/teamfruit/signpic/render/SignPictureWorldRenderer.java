@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -179,7 +180,7 @@ public final class SignPictureWorldRenderer {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, float x, float y, float z, float u, float v, int alpha, float normalX, float normalY, float normalZ) {
-        vertices.addVertex(pose, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v).setOverlay(0).setLight(0xf000f0).setNormal(pose, normalX, normalY, normalZ);
+        vertices.addVertex(pose, x, y, z).setColor(255, 255, 255, alpha).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(pose, normalX, normalY, normalZ);
     }
 
     private static void guide(PoseStack.Pose pose, VertexConsumer vertices, float halfWidth, float halfHeight, int alpha) {
