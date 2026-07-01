@@ -265,11 +265,15 @@ public final class SignPictureScreen extends Screen {
         StringBuilder metaBuilder = new StringBuilder();
         String width = this.widthBox == null ? "" : this.widthBox.getValue().trim();
         String height = this.heightBox == null ? "" : this.heightBox.getValue().trim();
-        if (!width.isEmpty()) {
-            metaBuilder.append(width);
-        }
-        if (!height.isEmpty()) {
-            metaBuilder.append('x').append(height);
+        if (width.isEmpty() && height.isEmpty()) {
+            metaBuilder.append("1");
+        } else {
+            if (!width.isEmpty()) {
+                metaBuilder.append(width);
+            }
+            if (!height.isEmpty()) {
+                metaBuilder.append('x').append(height);
+            }
         }
         appendOffset(metaBuilder, "R", "L", this.offsetXBox);
         appendOffset(metaBuilder, "U", "D", this.offsetYBox);

@@ -9,10 +9,12 @@
   },
   "client": [
     "AbstractSignEditScreenMixin",
+    "AbstractSignRendererMixin",
     "IndigoAltModelBlockRendererMixin",
     "ItemMixin",
     "ModelBlockRendererMixin",
     "ScreenMixin",
+    "SignBlockEntityMixin",
     "SodiumBlockRenderContextAccessor",
     "SodiumBlockRendererMixin"
   ]
