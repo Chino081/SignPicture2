@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "net.teamfruit.signpic.mixin",
+  "plugin": "net.teamfruit.signpic.mixin.SignPictureMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 1
@@ -11,6 +12,7 @@
     "AbstractSignRendererMixin",
     "ItemMixin",
     "ModelBlockRendererMixin",
-    "ScreenMixin"
+    "ScreenMixin",
+    "SodiumBlockRendererMixin"
   ]
 }

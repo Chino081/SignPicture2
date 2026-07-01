@@ -33,54 +33,7 @@ dependencies {
     compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}")
 }
 
-def hiddenSignModelsDir = layout.buildDirectory.dir("generated/signpicHiddenSignModels")
-
-tasks.register("generateHiddenSignModels") {
-    outputs.dir(hiddenSignModelsDir)
-
-    doLast {
-        def modelDir = hiddenSignModelsDir.get().dir("assets/minecraft/models/block").asFile
-        if (modelDir.exists()) {
-            modelDir.deleteDir()
-        }
-        modelDir.mkdirs()
-
-        def woodTypes = [
-                "oak",
-                "spruce",
-                "birch",
-                "jungle",
-                "acacia",
-                "dark_oak",
-                "mangrove",
-                "cherry",
-                "bamboo",
-                "crimson",
-                "warped",
-                "pale_oak"
-        ]
-        def emptyBlockModel = "{\n  \"parent\": \"minecraft:block/air\"\n}\n"
-
-        woodTypes.each { wood ->
-            (0..3).each { rotation ->
-                new File(modelDir, "${wood}_sign_rot_${rotation}.json").text = emptyBlockModel
-                new File(modelDir, "${wood}_hanging_sign_rot_${rotation}.json").text = emptyBlockModel
-                new File(modelDir, "${wood}_hanging_sign_attached_rot_${rotation}.json").text = emptyBlockModel
-            }
-            new File(modelDir, "${wood}_wall_sign.json").text = emptyBlockModel
-            new File(modelDir, "${wood}_wall_hanging_sign.json").text = emptyBlockModel
-        }
-    }
-}
-
-sourceSets {
-    main {
-        resources.srcDir(hiddenSignModelsDir)
-    }
-}
-
 processResources {
-    dependsOn(tasks.named("generateHiddenSignModels"))
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
         expand "version": project.version
@@ -95,10 +48,6 @@ java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
-}
-
-tasks.named("sourcesJar") {
-    dependsOn(tasks.named("generateHiddenSignModels"))
 }
 
 publishing {
