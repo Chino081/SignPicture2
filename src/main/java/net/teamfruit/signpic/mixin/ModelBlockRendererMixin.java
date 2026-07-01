@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ModelBlockRendererMixin {
     @Inject(method = "tesselateBlock", at = @At("HEAD"), cancellable = true)
     private void signpic$hidePictureSignModel(BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState state, BlockStateModel model, long seed, CallbackInfo ci) {
-        if (SignPictureSignModelHider.shouldHide(level, pos)) {
+        if (SignPictureSignModelHider.shouldHide(state)) {
             ci.cancel();
         }
     }
