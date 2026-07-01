@@ -11,7 +11,6 @@ import net.teamfruit.signpic.entry.EntryId;
 import net.teamfruit.signpic.mode.CurrentMode;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -19,14 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer", remap = false)
 public abstract class SodiumBlockRendererMixin {
-    @Shadow
-    protected BlockAndTintGetter level;
-
     @Inject(method = "renderModel", at = @At("HEAD"), cancellable = true, require = 0)
     private void signpic$hideSodiumPictureSignModel(BlockStateModel model, BlockState state, BlockPos pos, BlockPos offset, CallbackInfo ci) {
         if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
             return;
         }
+        BlockAndTintGetter level = ((SodiumBlockRenderContextAccessor) this).signpic$getLevel();
         if (!(level instanceof BlockGetter blockGetter)) {
             return;
         }

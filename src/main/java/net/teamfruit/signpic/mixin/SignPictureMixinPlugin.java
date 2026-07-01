@@ -20,7 +20,7 @@ public class SignPictureMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.endsWith(".SodiumBlockRendererMixin")) {
+        if (mixinClassName.endsWith(".SodiumBlockRendererMixin") || mixinClassName.endsWith(".SodiumBlockRenderContextAccessor")) {
             return FabricLoader.getInstance().isModLoaded("sodium");
         }
         return true;
