@@ -108,7 +108,8 @@ public final class SignPictureWorldRenderer {
                 : SignPictureConfig.renderPreviewFixedOpacity());
         Direction facing = mode.previewFacing();
         boolean wall = mode.previewWall();
-        submitImage(context, mode.previewPos(), stack -> applyPreviewTransform(stack, facing, wall), entry, image, texture, opacity);
+        int rotation = mode.previewRotation();
+        submitImage(context, mode.previewPos(), stack -> applyPreviewTransform(stack, facing, wall, rotation), entry, image, texture, opacity);
     }
 
     private static void submitImage(LevelRenderContext context, BlockPos pos, Transform transform, EntryId entry, SignPictureImage image, Identifier texture, float opacityMultiplier) {
@@ -154,11 +155,13 @@ public final class SignPictureWorldRenderer {
         stack.scale(0.6666667f, -0.6666667f, 0.6666667f);
     }
 
-    private static void applyPreviewTransform(PoseStack stack, Direction facing, boolean wall) {
-        stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180.0f - facing.toYRot())));
+    private static void applyPreviewTransform(PoseStack stack, Direction facing, boolean wall, int standingRotation) {
         if (wall) {
+            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180.0f - facing.toYRot())));
             stack.translate(0.0f, 0.12f, -0.4375f);
         } else {
+            float rotation = standingRotation * 360.0f / 16.0f;
+            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-rotation)));
             stack.translate(0.0f, 0.12f, 0.0f);
         }
         stack.scale(0.6666667f, -0.6666667f, 0.6666667f);

@@ -11,6 +11,7 @@ base {
 }
 
 repositories {
+    mavenCentral()
     maven { url "https://maven.shedaniel.me/" }
     maven { url "https://maven.terraformersmc.com/releases/" }
     maven { url "https://api.modrinth.com/maven" }
@@ -22,6 +23,13 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${project.loader_version}")
     implementation("net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}")
     implementation include("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forgeconfigapiport_version}")
+    implementation include("com.twelvemonkeys.imageio:imageio-jpeg:${project.twelvemonkeys_imageio_version}")
+    implementation include("com.twelvemonkeys.imageio:imageio-webp:${project.twelvemonkeys_imageio_version}")
+    implementation include("com.twelvemonkeys.imageio:imageio-core:${project.twelvemonkeys_imageio_version}")
+    implementation include("com.twelvemonkeys.imageio:imageio-metadata:${project.twelvemonkeys_imageio_version}")
+    implementation include("com.twelvemonkeys.common:common-lang:${project.twelvemonkeys_imageio_version}")
+    implementation include("com.twelvemonkeys.common:common-io:${project.twelvemonkeys_imageio_version}")
+    implementation include("com.twelvemonkeys.common:common-image:${project.twelvemonkeys_imageio_version}")
     compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}")
 }
 

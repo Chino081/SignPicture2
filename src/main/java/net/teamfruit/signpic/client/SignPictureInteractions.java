@@ -3,6 +3,7 @@ package net.teamfruit.signpic.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -52,7 +53,8 @@ public final class SignPictureInteractions {
         if (side.getAxis().isHorizontal()) {
             mode.setPreview(target, side, true);
         } else {
-            mode.setPreview(target, client.player.getDirection().getOpposite(), false);
+            int rotation = Mth.floor((client.player.getYRot() + 180.0f) * 16.0f / 360.0f + 0.5f) & 15;
+            mode.setPreview(target, client.player.getDirection().getOpposite(), false, rotation);
         }
         return true;
     }

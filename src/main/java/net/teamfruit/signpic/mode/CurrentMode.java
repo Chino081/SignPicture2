@@ -15,6 +15,7 @@ public final class CurrentMode {
     private BlockPos previewPos;
     private Direction previewFacing = Direction.NORTH;
     private boolean previewWall;
+    private int previewRotation;
     private Mode mode = Mode.NONE;
     private final EnumSet<State> states = EnumSet.noneOf(State.class);
 
@@ -86,14 +87,20 @@ public final class CurrentMode {
     }
 
     public void setPreview(BlockPos pos, Direction facing, boolean wall) {
+        setPreview(pos, facing, wall, 0);
+    }
+
+    public void setPreview(BlockPos pos, Direction facing, boolean wall, int rotation) {
         this.previewPos = pos == null ? null : pos.immutable();
         this.previewFacing = facing == null ? Direction.NORTH : facing;
         this.previewWall = wall;
+        this.previewRotation = rotation & 15;
     }
 
     public void clearPreview() {
         this.previewPos = null;
         this.previewWall = false;
+        this.previewRotation = 0;
     }
 
     public boolean hasPreview() {
@@ -110,6 +117,10 @@ public final class CurrentMode {
 
     public boolean previewWall() {
         return this.previewWall;
+    }
+
+    public int previewRotation() {
+        return this.previewRotation;
     }
 
     public enum Mode {
