@@ -23,6 +23,9 @@ public class SignPictureMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".SodiumBlockRendererMixin") || mixinClassName.endsWith(".SodiumBlockRenderContextAccessor")) {
             return FabricLoader.getInstance().isModLoaded("sodium");
         }
+        if (mixinClassName.endsWith(".IndigoAltModelBlockRendererMixin")) {
+            return FabricLoader.getInstance().isModLoaded("fabric-renderer-indigo");
+        }
         return true;
     }
 
