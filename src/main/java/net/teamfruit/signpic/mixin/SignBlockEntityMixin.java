@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.teamfruit.signpic.entry.EntryId;
+import net.teamfruit.signpic.render.SignPictureSignModelHider;
+import net.teamfruit.signpic.render.SignPictureSignRefresher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,6 +43,7 @@ public abstract class SignBlockEntityMixin extends BlockEntity {
             return;
         }
         BlockPos pos = getBlockPos();
-        minecraft.level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+        SignPictureSignModelHider.markPending(pos);
+        SignPictureSignRefresher.refresh(pos);
     }
 }
