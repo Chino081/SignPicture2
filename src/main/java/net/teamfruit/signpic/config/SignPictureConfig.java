@@ -59,8 +59,8 @@ public final class SignPictureConfig {
         builder.pop();
 
         builder.push("Image");
-        IMAGE_WIDTH_LIMIT = builder.defineInRange("WidthLimit", 512, 0, Integer.MAX_VALUE);
-        IMAGE_HEIGHT_LIMIT = builder.defineInRange("HeightLimit", 512, 0, Integer.MAX_VALUE);
+        IMAGE_WIDTH_LIMIT = builder.defineInRange("WidthLimit", 0, 0, Integer.MAX_VALUE);
+        IMAGE_HEIGHT_LIMIT = builder.defineInRange("HeightLimit", 0, 0, Integer.MAX_VALUE);
         IMAGE_RESIZE_FAST = builder.define("FastResize", false);
         IMAGE_ANIMATION_GIF = builder.gameRestart().define("AnimateGif", true);
         builder.pop();

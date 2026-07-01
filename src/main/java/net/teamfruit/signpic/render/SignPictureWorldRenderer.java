@@ -141,11 +141,11 @@ public final class SignPictureWorldRenderer {
     private static void applySignTransform(PoseStack stack, BlockState state) {
         if (state.getBlock() instanceof WallSignBlock) {
             Direction facing = state.getValue(WallSignBlock.FACING);
-            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180.0f - facing.toYRot())));
+            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-facing.toYRot())));
             stack.translate(0.0f, 0.12f, -0.4375f);
         } else if (state.getBlock() instanceof WallHangingSignBlock) {
             Direction facing = state.getValue(WallHangingSignBlock.FACING);
-            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180.0f - facing.toYRot())));
+            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-facing.toYRot())));
             stack.translate(0.0f, -0.08f, -0.4375f);
         } else if (state.getBlock() instanceof StandingSignBlock) {
             float rotation = state.getValue(StandingSignBlock.ROTATION) * 360.0f / 16.0f;
@@ -159,7 +159,7 @@ public final class SignPictureWorldRenderer {
 
     private static void applyPreviewTransform(PoseStack stack, Direction facing, boolean wall, int standingRotation) {
         if (wall) {
-            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180.0f - facing.toYRot())));
+            stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-facing.toYRot())));
             stack.translate(0.0f, 0.12f, -0.4375f);
         } else {
             float rotation = standingRotation * 360.0f / 16.0f;
