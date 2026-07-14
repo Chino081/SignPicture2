@@ -1,6 +1,6 @@
 # SignPicture
 
-SignPicture 是一个面向 Minecraft 26.2 + Fabric 的客户端图片告示牌模组。它复刻旧版 SignPicture 的核心体验：把图片链接和参数写入告示牌文本，并在客户端把对应图片渲染到告示牌位置。
+SignPicture 是一个面向 Minecraft 26.2、同时支持 Fabric 和 NeoForge 的客户端图片告示牌模组。它复刻旧版 SignPicture 的核心体验：把图片链接和参数写入告示牌文本，并在客户端把对应图片渲染到告示牌位置。
 
 当前版本：`2.0.1`
 
@@ -8,12 +8,11 @@ SignPicture 是一个面向 Minecraft 26.2 + Fabric 的客户端图片告示牌�
 
 - Minecraft `26.2`
 - Java `25`
-- Fabric Loader `>=0.19.3`
-- Fabric API `0.152.1+26.2`
-- Forge Config API Port `>=26.2.0`
-- Mod Menu 可选
+- Fabric：Fabric Loader `>=0.19.3`、Fabric API `0.152.1+26.2`
+- NeoForge：NeoForge `>=26.2.0.12-beta`
+- Fabric 可选安装 Mod Menu
 
-发布 jar 会内嵌 Forge Config API Port 和图片解码相关依赖，但仍建议确认 Fabric API 已安装。
+两个发布 jar 都会内嵌图片解码依赖；Fabric jar 还会内嵌 Forge Config API Port。Fabric API 仍需单独安装。
 
 ## 主要功能
 
@@ -102,54 +101,29 @@ SignPicture 是一个面向 Minecraft 26.2 + Fabric 的客户端图片告示牌�
 构建产物：
 
 ```text
-build/libs/SignPicture-26.2-fabric-2.0.1.jar
+fabric/build/libs/SignPicture-26.2-fabric-2.0.1.jar
+neoforge/build/libs/SignPicture-26.2-neoforge-2.0.1.jar
 ```
 
-安装到游戏：
-
-```text
-复制 build/libs/SignPicture-26.2-fabric-2.0.1.jar 到 .minecraft/mods
-```
-
-当前测试实例使用的路径：
-
-```text
-E:/Minecraft/.minecraft/versions/Mc梦想天域/mods/SignPicture-26.2-fabric-2.0.1.jar
-```
+根据游戏加载器选择其中一个 jar，复制到 `.minecraft/mods`。两个平台包不能同时安装。
 
 ## 项目结构
 
 ```text
-src/main/java/net/teamfruit/signpic
-  client/      客户端按键和交互逻辑
-  config/      Forge Config API Port 配置
-  entry/       告示牌文本和图片条目解析
-  gui/         编辑界面和设置界面
-  image/       图片下载、解码、缓存和纹理上传
-  mixin/       告示牌写入、渲染隐藏和兼容 Mixin
-  mode/        当前编辑/放置/预览状态
-  render/      世界图片渲染、告示牌模型隐藏和刷新
-```
-
-资源目录：
-
-```text
-src/main/resources
-  assets/signpic/lang/      语言文件
-  assets/signpic/textures/  图标和状态贴图
-  signpic.mixins.json       Mixin 配置
-  fabric.mod.json           Fabric 模组元数据
+common/src/main/     公共业务逻辑、界面、渲染、Mixin 和资源
+fabric/src/main/     Fabric 入口、事件适配、Mod Menu 与渲染兼容层
+neoforge/src/main/   NeoForge 入口、事件适配和模组元数据
 ```
 
 ## 兼容说明
 
 这是客户端模组，不需要服务端安装即可使用。图片信息保存在告示牌文本中，因此没有安装本模组的玩家会看到原始告示牌文字，安装本模组的玩家会看到图片。
 
-如果安装 Sodium，模组会使用 Sodium 的区块刷新入口处理图片告示牌模型隐藏。如果没有安装 Sodium，则使用原版/Fabric 渲染路径处理。
+Fabric 或 NeoForge 下如果安装 Sodium，模组会使用 Sodium 的区块刷新与模型渲染入口处理图片告示牌模型隐藏；未安装 Sodium 时使用原版渲染路径处理。
 
 ## 已知限制
 
-- 上传接口入口已保留，但当前 Fabric 26.2 版本尚未完成上传服务迁移。
+- 上传接口入口已保留，但当前 26.2 版本尚未完成上传服务迁移。
 - 图片能否下载取决于客户端网络环境和图片源是否允许访问。
 - 过长的链接或参数可能超过告示牌 60 字符容量，需要使用短链接或减少参数。
 
@@ -162,3 +136,4 @@ src/main/resources
 - 修复查看告示牌模式下模型和文字不同时显示的问题。
 - 修复 Y 轴偏移方向和默认尺寸放置问题。
 - 补齐现代 Fabric 26.2 构建、配置和渲染兼容实现。
+- 拆分公共代码与平台入口，同时支持 Fabric 和 NeoForge。

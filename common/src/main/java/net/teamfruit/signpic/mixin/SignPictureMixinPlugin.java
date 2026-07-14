@@ -1,6 +1,5 @@
 package net.teamfruit.signpic.mixin;
 
-import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -21,12 +20,29 @@ public class SignPictureMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".SodiumBlockRendererMixin") || mixinClassName.endsWith(".SodiumBlockRenderContextAccessor")) {
-            return FabricLoader.getInstance().isModLoaded("sodium");
+            return isModLoaded("sodium");
         }
         if (mixinClassName.endsWith(".IndigoAltModelBlockRendererMixin")) {
-            return FabricLoader.getInstance().isModLoaded("fabric-renderer-indigo");
+            return isModLoaded("fabric-renderer-indigo");
         }
         return true;
+    }
+
+    private static boolean isModLoaded(String modId) {
+        try {
+            Class<?> loaderClass = Class.forName("net.fabricmc.loader.api.FabricLoader");
+            Object loader = loaderClass.getMethod("getInstance").invoke(null);
+            return (boolean) loaderClass.getMethod("isModLoaded", String.class).invoke(loader, modId);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+        }
+
+        try {
+            Class<?> modListClass = Class.forName("net.neoforged.fml.loading.LoadingModList");
+            Object modList = modListClass.getMethod("get").invoke(null);
+            return modListClass.getMethod("getModFileById", String.class).invoke(modList, modId) != null;
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return false;
+        }
     }
 
     @Override

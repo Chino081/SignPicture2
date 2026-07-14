@@ -10,14 +10,15 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "net.teamfruit.signpic.SignPictureClient"
+      "net.teamfruit.signpic.fabric.SignPictureFabricClient"
     ],
     "modmenu": [
       "net.teamfruit.signpic.modmenu.SignPictureModMenuApiImpl"
     ]
   },
   "mixins": [
-    "signpic.mixins.json"
+    "signpic.mixins.json",
+    "signpic.fabric.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.3",
@@ -27,6 +28,7 @@
     "java": ">=25"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "sodium": "*"
   }
 }

@@ -1,0 +1,36 @@
+modLoader="javafml"
+loaderVersion="[3,)"
+license="LGPL-3.0"
+
+[[mods]]
+modId="signpic"
+version="${version}"
+displayName="SignPicture"
+displayTest="IGNORE_ALL_VERSION"
+logoFile="assets/signpic/logo.png"
+authors="TeamFruit, Chino"
+description='''Show images on signs using SignPicture-compatible sign text.'''
+
+[[dependencies.signpic]]
+modId="neoforge"
+type="required"
+versionRange="[${neoforge_version},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.signpic]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.signpic]]
+modId="sodium"
+type="optional"
+versionRange="[0.9,)"
+ordering="AFTER"
+side="CLIENT"
+
+[[mixins]]
+config="signpic.mixins.json"

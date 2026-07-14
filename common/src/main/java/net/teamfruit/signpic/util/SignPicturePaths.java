@@ -1,6 +1,5 @@
 package net.teamfruit.signpic.util;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.teamfruit.signpic.SignPictureClient;
 import net.teamfruit.signpic.config.SignPictureConfig;
 
@@ -16,7 +15,7 @@ public final class SignPicturePaths {
         if (!configured.isEmpty()) {
             return Path.of(configured);
         }
-        return FabricLoader.getInstance().getGameDir().resolve(SignPictureClient.MOD_ID);
+        return SignPictureClient.gameDirectory().resolve(SignPictureClient.MOD_ID);
     }
 
     public static Path cacheDir() {

@@ -2,7 +2,6 @@ package net.teamfruit.signpic.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -36,7 +35,7 @@ public final class SignPictureWorldRenderer {
     private SignPictureWorldRenderer() {
     }
 
-    public static void render(LevelRenderContext context) {
+    public static void render(SubmitNodeCollector collector) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null || minecraft.player == null) {
@@ -50,15 +49,15 @@ public final class SignPictureWorldRenderer {
                 LevelChunk chunk = level.getChunk(chunkX, chunkZ);
                 for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
                     if (blockEntity instanceof SignBlockEntity sign) {
-                        renderSign(context, level, sign);
+                        renderSign(collector, level, sign);
                     }
                 }
             }
         }
-        renderPreview(context, minecraft);
+        renderPreview(collector, minecraft);
     }
 
-    private static void renderSign(LevelRenderContext context, ClientLevel level, SignBlockEntity sign) {
+    private static void renderSign(SubmitNodeCollector collector, ClientLevel level, SignBlockEntity sign) {
         EntryId entry = EntryId.fromSignText(sign.getFrontText());
         if (!entry.isValid()) {
             entry = EntryId.fromSignText(sign.getBackText());
@@ -80,10 +79,10 @@ public final class SignPictureWorldRenderer {
         if (!(state.getBlock() instanceof SignBlock)) {
             return;
         }
-        submitImage(context, pos, stack -> applySignTransform(stack, state), entry, image, texture, 1.0f);
+        submitImage(collector, pos, stack -> applySignTransform(stack, state), entry, image, texture, 1.0f);
     }
 
-    private static void renderPreview(LevelRenderContext context, Minecraft minecraft) {
+    private static void renderPreview(SubmitNodeCollector collector, Minecraft minecraft) {
         CurrentMode mode = CurrentMode.INSTANCE;
         if (!mode.isState(CurrentMode.State.PREVIEW)) {
             return;
@@ -110,10 +109,10 @@ public final class SignPictureWorldRenderer {
         Direction facing = mode.previewFacing();
         boolean wall = mode.previewWall();
         int rotation = mode.previewRotation();
-        submitImage(context, mode.previewPos(), stack -> applyPreviewTransform(stack, facing, wall, rotation), entry, image, texture, opacity);
+        submitImage(collector, mode.previewPos(), stack -> applyPreviewTransform(stack, facing, wall, rotation), entry, image, texture, opacity);
     }
 
-    private static void submitImage(LevelRenderContext context, BlockPos pos, Transform transform, EntryId entry, SignPictureImage image, Identifier texture, float opacityMultiplier) {
+    private static void submitImage(SubmitNodeCollector collector, BlockPos pos, Transform transform, EntryId entry, SignPictureImage image, Identifier texture, float opacityMultiplier) {
         SignPictureMeta meta = entry.meta();
         SignPictureMeta.Size size = meta.resolveSize(image.width(), image.height());
         PoseStack stack = new PoseStack();
@@ -130,7 +129,6 @@ public final class SignPictureWorldRenderer {
         float v2 = meta.v + meta.textureHeight / Math.max(0.0001f, meta.splitHeight);
         float seeMultiplier = CurrentMode.INSTANCE.isState(CurrentMode.State.SEE) ? (float) SignPictureConfig.renderSeeOpacity() : 1.0f;
         int alpha = Math.max(0, Math.min(255, Math.round(meta.opacity * opacityMultiplier * seeMultiplier * 255.0f)));
-        SubmitNodeCollector collector = context.submitNodeCollector();
         collector.submitCustomGeometry(stack, RenderTypes.entityTranslucent(texture), (pose, vertices) -> quad(pose, vertices, halfWidth, halfHeight, u1, v1, u2, v2, alpha));
         if (CurrentMode.INSTANCE.isState(CurrentMode.State.SEE)) {
             int guideAlpha = Math.max(0, Math.min(255, Math.round(opacityMultiplier * (float) SignPictureConfig.renderSeeOpacity() * 255.0f)));

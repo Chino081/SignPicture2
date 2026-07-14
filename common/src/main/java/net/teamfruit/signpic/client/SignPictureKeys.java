@@ -1,7 +1,6 @@
 package net.teamfruit.signpic.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping.Category;
@@ -14,13 +13,14 @@ public final class SignPictureKeys {
     private SignPictureKeys() {
     }
 
-    public static void register() {
-        openGui = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+    public static KeyMapping createOpenGuiMapping() {
+        openGui = new KeyMapping(
                 "signpic.key.gui",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_BACKSLASH,
                 Category.MISC
-        ));
+        );
+        return openGui;
     }
 
     public static void tick(Minecraft client) {

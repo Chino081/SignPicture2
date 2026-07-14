@@ -1,52 +1,40 @@
-package net.teamfruit.signpic;
+package net.teamfruit.signpic.fabric;
 
+import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.teamfruit.signpic.client.SignPictureInteractions;
+import net.neoforged.fml.config.ModConfig;
+import net.teamfruit.signpic.SignPictureClient;
 import net.teamfruit.signpic.client.SignPictureKeys;
 import net.teamfruit.signpic.config.SignPictureConfig;
 import net.teamfruit.signpic.gui.SignPictureScreen;
-import net.teamfruit.signpic.image.SignPictureImageCache;
-import net.teamfruit.signpic.render.SignPictureSignModelHider;
-import net.teamfruit.signpic.render.SignPictureSignRefresher;
 import net.teamfruit.signpic.render.SignPictureWorldRenderer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
 import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
 
-public final class SignPictureClient implements ClientModInitializer {
-    public static final String MOD_ID = "signpic";
-    public static final String MOD_NAME = "SignPicture";
-    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-    public static final SignPictureImageCache IMAGE_CACHE = new SignPictureImageCache();
-
+public final class SignPictureFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        SignPictureConfig.register();
-        SignPictureKeys.register();
+        SignPictureClient.initialize(FabricLoader.getInstance().getGameDir(), "Fabric");
+        ConfigRegistry.INSTANCE.register(SignPictureClient.MOD_ID, ModConfig.Type.CLIENT, SignPictureConfig.SPEC, "signpic.toml");
+        KeyMappingHelper.registerKeyMapping(SignPictureKeys.createOpenGuiMapping());
         registerEvents();
         registerCommands();
-        LOGGER.info("SignPicture initialized for Fabric.");
     }
 
     private static void registerEvents() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            SignPictureKeys.tick(client);
-            SignPictureInteractions.tick(client);
-            SignPictureSignModelHider.tick();
-            SignPictureSignRefresher.tick();
-            IMAGE_CACHE.tick();
-        });
-        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> IMAGE_CACHE.clearRuntimeTextures());
-        LevelRenderEvents.COLLECT_SUBMITS.register(SignPictureWorldRenderer::render);
+        ClientTickEvents.END_CLIENT_TICK.register(SignPictureClient::tick);
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> SignPictureClient.onLevelChanged());
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> SignPictureWorldRenderer.render(context.submitNodeCollector()));
     }
 
     private static void registerCommands() {
@@ -63,7 +51,7 @@ public final class SignPictureClient implements ClientModInitializer {
                                                 }))))
                         .then(ClientCommands.literal("reload")
                                 .executes(context -> {
-                                    IMAGE_CACHE.clearAll();
+                                    SignPictureClient.IMAGE_CACHE.clearAll();
                                     context.getSource().sendFeedback(Component.translatable("signpic.chat.reload"));
                                     return 1;
                                 }))

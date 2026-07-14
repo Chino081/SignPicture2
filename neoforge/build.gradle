@@ -1,0 +1,73 @@
+plugins {
+    id 'net.neoforged.moddev'
+    id 'maven-publish'
+}
+
+base {
+    archivesName = "${archives_base_name}-${minecraft_version}-neoforge"
+}
+
+sourceSets.main {
+    java.srcDir rootProject.file('common/src/main/java')
+    resources.srcDir rootProject.file('common/src/main/resources')
+}
+
+neoFormRuntime {
+    def cachedManifest = new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/mojang_versions_manifest.json')
+    if (cachedManifest.isFile()) {
+        launcherManifestUrl = cachedManifest.toURI().toString()
+    }
+}
+
+neoForge {
+    enable {
+        version = neoforge_version
+        disableRecompilation = true
+    }
+
+    runs {
+        client { client() }
+    }
+
+    mods {
+        signpic {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    def bundledLibraries = [
+            'com.twelvemonkeys.imageio:imageio-jpeg',
+            'com.twelvemonkeys.imageio:imageio-webp',
+            'com.twelvemonkeys.imageio:imageio-core',
+            'com.twelvemonkeys.imageio:imageio-metadata',
+            'com.twelvemonkeys.common:common-lang',
+            'com.twelvemonkeys.common:common-io',
+            'com.twelvemonkeys.common:common-image'
+    ]
+    bundledLibraries.each { library ->
+        jarJar(implementation("${library}:${twelvemonkeys_imageio_version}")) {
+            version {
+                strictly "[${twelvemonkeys_imageio_version}]"
+                prefer twelvemonkeys_imageio_version
+            }
+        }
+    }
+}
+
+processResources {
+    inputs.properties version: project.version, minecraft_version: minecraft_version, neoforge_version: neoforge_version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: project.version, minecraft_version: minecraft_version, neoforge_version: neoforge_version
+    }
+}
+
+publishing {
+    publications {
+        create('mavenJava', MavenPublication) {
+            artifactId = archives_base_name
+            from components.java
+        }
+    }
+}

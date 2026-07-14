@@ -1,9 +1,6 @@
 package net.teamfruit.signpic.config;
 
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.teamfruit.signpic.SignPictureClient;
 
 public final class SignPictureConfig {
     public static final ModConfigSpec SPEC;
@@ -155,10 +152,6 @@ public final class SignPictureConfig {
     }
 
     private SignPictureConfig() {
-    }
-
-    public static void register() {
-        ConfigRegistry.INSTANCE.register(SignPictureClient.MOD_ID, ModConfig.Type.CLIENT, SPEC, "signpic.toml");
     }
 
     public static String signpicDir() {

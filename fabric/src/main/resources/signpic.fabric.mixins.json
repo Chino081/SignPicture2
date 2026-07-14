@@ -1,0 +1,10 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.teamfruit.signpic.mixin",
+  "plugin": "net.teamfruit.signpic.mixin.SignPictureMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "IndigoAltModelBlockRendererMixin"
+  ]
+}
